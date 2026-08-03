@@ -1,9 +1,125 @@
 #!/usr/bin/env bash
 
-echo "==> Updating dotfiles..."
-cd ~/dev/code/mac-dotfiles
+set -euo pipefail
 
-./setup.sh
+dotfiles_dir="${HOME}/dev/code/mac-dotfiles"
+emacs_dotfiles_dir="${HOME}/dev/code/emacs-dotfiles"
 
-cd -
+show_help () {
+    cat <<'EOF'
+Usage: update-dotfiles [action ...]
+
+Run all update actions when called without arguments.
+
+Actions:
+  all                 Run the existing full setup (default)
+  homebrew, brew      Update Homebrew and install Brewfile dependencies
+  stow                Refresh the Emacs and mac-dotfiles stow links
+  help                Show this help
+
+Options can also use their --long form, such as --homebrew or --stow.
+
+Examples:
+  update-dotfiles
+  update-dotfiles homebrew
+  update-dotfiles stow
+  update-dotfiles homebrew stow
+EOF
+}
+
+update_remote_homebrew () {
+    if [[ ${HOME} == *dossantos* ]]; then
+        echo "-> Running from Remote machine..."
+        brew bundle --file="${dotfiles_dir}/custom/remote/Brewfile"
+    fi
+}
+
+update_all () {
+    echo "==> Updating dotfiles..."
+    (
+        cd "${dotfiles_dir}"
+        ./setup.sh
+    )
+    update_remote_homebrew
+}
+
+update_homebrew () {
+    echo "==> Updating Homebrew..."
+
+    if ! command -v brew >/dev/null 2>&1; then
+        echo "Homebrew is not installed. Run update-dotfiles without arguments for the full setup." >&2
+        return 1
+    fi
+
+    brew update
+    brew bundle --file="${dotfiles_dir}/Brewfile"
+    update_remote_homebrew
+}
+
+update_stow_links () {
+    echo "==> Refreshing stow links..."
+
+    if [[ ! -d ${emacs_dotfiles_dir} ]]; then
+        echo "Emacs dotfiles were not found at ${emacs_dotfiles_dir}. Run the full setup first." >&2
+        return 1
+    fi
+
+    (
+        cd "${emacs_dotfiles_dir}"
+        stow --verbose --target="${HOME}" dotfiles
+    )
+
+    (
+        cd "${dotfiles_dir}"
+        stow --adopt --verbose --no-folding --target="${HOME}" home
+    )
+}
+
+if (( $# == 0 )); then
+    update_all
+else
+    run_all=false
+    run_homebrew=false
+    run_stow=false
+
+    for action in "$@"; do
+        case "${action}" in
+            all|--all)
+                run_all=true
+                ;;
+            homebrew|brew|--homebrew|--brew)
+                run_homebrew=true
+                ;;
+            stow|--stow)
+                run_stow=true
+                ;;
+            help|-h|--help)
+                show_help
+                exit 0
+                ;;
+            *)
+                echo "Unknown action: ${action}" >&2
+                show_help >&2
+                exit 2
+                ;;
+        esac
+    done
+
+    if [[ ${run_all} == true ]]; then
+        if [[ ${run_homebrew} == true || ${run_stow} == true ]]; then
+            echo "The all action cannot be combined with other actions." >&2
+            exit 2
+        fi
+        update_all
+    else
+        if [[ ${run_homebrew} == true ]]; then
+            update_homebrew
+        fi
+
+        if [[ ${run_stow} == true ]]; then
+            update_stow_links
+        fi
+    fi
+fi
+
 echo "==> Dotfiles updated successfully"

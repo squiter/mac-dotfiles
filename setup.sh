@@ -2,6 +2,7 @@
 
 set -eou pipefail
 
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 code_dir="${HOME}/dev/code"
 bin_dir="${HOME}/bin"
 
@@ -34,7 +35,7 @@ else
 fi
 
 # Installing all dependencies from Brewfile
-brew bundle
+brew bundle --file="${script_dir}/Brewfile"
 
 if is_decade_machine; then
     echo "==> Decade machine detected, installing Decade dependencies..."
