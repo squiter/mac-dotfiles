@@ -92,26 +92,33 @@ cd $code_dir/emacs-dotfiles
 stow --verbose --target=$HOME dotfiles
 cd -
 
-echo "Synchronizing Bitwarden Vault"
-if [[ ! $(bw login --check) ]]; then
-    bw login
+echo "Checking 1Password CLI access"
+if ! op vault list >/dev/null 2>&1; then
+    echo "Unable to access 1Password. Sign in to the 1Password app and enable its CLI integration."
+    exit 1
 fi
-bw sync
 
-# Defining a function to get BW notes in a safe way
-copy_bw_notes_to () {
-    local secret=$1
+# Copy a 1Password field to a local file without exposing it in the shell.
+copy_op_field_to () {
+    local reference=$1
     local target=$2
+    local temp_file
 
-    echo "==> Getting ${secret} from Bitwarden and saving at ${target}..."
-    bw get notes $secret > /tmp/$secret
+    temp_file=$(mktemp)
 
-    if [ -s /tmp/$secret ]; then
-        echo "Coping content to ${target}..."
-        cat /tmp/$secret > $target
-        rm /tmp/$secret
+    echo "==> Getting ${reference} from 1Password and saving it at ${target}..."
+    if ! op read "${reference}" > "${temp_file}"; then
+        rm -f "${temp_file}"
+        return 1
+    fi
+
+    if [ -s "${temp_file}" ]; then
+        echo "Copying content to ${target}..."
+        install -m 600 "${temp_file}" "${target}"
+        rm -f "${temp_file}"
     else
-        echo "/tmp/${secret} is empty!"
+        echo "The 1Password field ${reference} is empty!"
+        rm -f "${temp_file}"
         return 1
     fi
 }
@@ -159,10 +166,10 @@ stow --verbose --no-folding --target=$HOME home
 
 authinfo_file="${HOME}/.authinfo"
 if [ ! -f "${authinfo_file}" ]; then
-    echo "Fetching authfinfo from Bitwarden..."
-    copy_bw_notes_to authinfo $authinfo_file
+    echo "Fetching authinfo from 1Password..."
+    copy_op_field_to "op://Personal/authinfo/notesPlain" "${authinfo_file}"
 else
-    echo "authfinfo already configured..."
+    echo "authinfo already configured..."
 fi
 
 iterm_colors_dir="${HOME}/.config/iterm2"
