@@ -5,6 +5,12 @@ set -eou pipefail
 code_dir="${HOME}/dev/code"
 bin_dir="${HOME}/bin"
 
+# The Decade laptop is identified by its home directory
+# (same rule used by the includeIf in home/.gitconfig)
+is_decade_machine () {
+    [[ "${HOME}" == "/Users/brunno.santos" ]]
+}
+
 if [[ -d $code_dir ]]; then
     echo "Project directories already created"
 else
@@ -29,6 +35,11 @@ fi
 
 # Installing all dependencies from Brewfile
 brew bundle
+
+if is_decade_machine; then
+    echo "==> Decade machine detected, installing Decade dependencies..."
+    brew bundle --file=custom/decade/Brewfile
+fi
 
 # Adding borders to windows
 brew services start borders

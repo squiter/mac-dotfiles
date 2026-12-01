@@ -1,0 +1,9 @@
+# Decade-only dependencies (installed by setup.sh when running on the Decade laptop)
+
+# Go
+tap "bufbuild/buf"
+brew "bufbuild/buf/buf"
+brew "golangci-lint"
+
+# Temporal
+brew "temporal"
