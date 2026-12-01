@@ -116,6 +116,11 @@ automatically-unhide-macos-hidden-apps = true
     ctrl-alt-cmd-shift-k = 'move up'
     ctrl-alt-cmd-shift-l = 'move right'
 
+    # See: https://nikitabobko.github.io/AeroSpace/commands#move-node-to-monitor
+    ctrl-alt-cmd-n = 'move-node-to-monitor --wrap-around --focus-follows-window next'
+    # See: https://nikitabobko.github.io/AeroSpace/commands#focus-monitor
+    ctrl-alt-cmd-shift-n = 'focus-monitor --wrap-around next'
+
     ctrl-alt-cmd-f = 'fullscreen'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#resize
