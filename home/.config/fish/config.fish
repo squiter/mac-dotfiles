@@ -130,10 +130,6 @@ if status is-interactive
         MIX_ENV=$env mix ecto.migrate
     end
 
-    if not string match --quiet --regex -- "Hyrule" $hostname
-        source_if_exists $HOME/.config/fish/remote.config.fish
-    end
-
     # Keybinds
     function fish_user_key_bindings
         bind \cxo 'cd $(all_projects | fzf); commandline -f repaint'

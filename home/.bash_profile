@@ -32,7 +32,7 @@ if [ -d "$HOME/bin" ] ; then
     PATH="$HOME/bin:$PATH"
 fi
 
-export CDPATH=".:~/:~/Downloads:~/dev/code:~/dev/nu:~/dev/finbits:~/dev/remote"
+export CDPATH=".:~/:~/Downloads:~/dev/code:~/dev/nu:~/dev/finbits"
 
 # Ignore case
 shopt -s cdspell
@@ -80,9 +80,6 @@ source_if_exists $HOME/.local/share/mise/mise_completions
 
 # FinBits custom Configurations
 source_if_exists $HOME/.bash_finbits_customs
-
-# Remote custom Configurations
-source_if_exists $HOME/.bash_remote_customs
 
 # OpenAI ChatGPT Functions
 source_if_exists $HOME/.bash_functions_chatgpt

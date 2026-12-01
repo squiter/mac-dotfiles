@@ -3,13 +3,12 @@
 set -eou pipefail
 
 code_dir="${HOME}/dev/code"
-remote_dir="${HOME}/dev/remote"
 bin_dir="${HOME}/bin"
 
-if [[ -d $code_dir || -d $remote_dir ]]; then
+if [[ -d $code_dir ]]; then
     echo "Project directories already created"
 else
-    mkdir -p $code_dir $remote_dir
+    mkdir -p $code_dir
 fi
 
 # To avoid having a ~/bin as an alias
@@ -111,8 +110,8 @@ if [ "${SHELL}" == "/opt/homebrew/bin/fish" ]; then
     echo "Homebrew fish 🐠 is your default shell!"
 else
     echo "Setting your default shell to (homebrew) fish..."
-    if ! cat /etc/shells | grep -q "homebrew"; then
-        echo "/usr/homebrew/bin/fish" | sudo tee -a /etc/shells
+    if ! grep -qx "/opt/homebrew/bin/fish" /etc/shells; then
+        echo "/opt/homebrew/bin/fish" | sudo tee -a /etc/shells
     fi
     sudo chsh -s /opt/homebrew/bin/fish "$USER" || true
     echo "Shell setted to (homebrew) fish successefully!"
@@ -122,8 +121,8 @@ colima_fish_completion_dir="${HOME}/.config/fish/completions"
 colima_fish_completion="${colima_fish_completion_dir}/colima.fish"
 if [ ! -f "${colima_fish_completion}" ]; then
     echo "Setting up 🐠 completion for Colima..."
-    mkdir $colima_fish_completion_dir
-    colima completion fish > $colima_fish_completion
+    mkdir -p "${colima_fish_completion_dir}"
+    colima completion fish > "${colima_fish_completion}"
 fi
 
 ## Setup pre-commit hook to save Cursor extensions
@@ -134,14 +133,18 @@ fi
 . $code_dir/mac-dotfiles/home/bin/sync_cursor_extensions
 
 ## Create the symlinks of my dotfiles (without linking directories)
+## Existing real files (e.g. the default config.fish created on fish's first run)
+## would make stow fail, and `--adopt` would overwrite the repo version with them.
+## So back them up first and let the repo version win.
 cd $code_dir/mac-dotfiles
-stow --adopt --verbose --no-folding --target=$HOME home
-
-## Load LaunchAgents (Remote machine only)
-if [[ $HOME == *dossantos* ]]; then
-    launchctl load -w $HOME/Library/LaunchAgents/dev.brunno.brag.collect.plist 2>/dev/null || true
-    launchctl load -w $HOME/Library/LaunchAgents/dev.brunno.brag.synthesize.plist 2>/dev/null || true
-fi
+while IFS= read -r -d '' file; do
+    target="${HOME}/${file#home/}"
+    if [[ -e "$target" && ! -L "$target" ]]; then
+        echo "Backing up existing ${target} to ${target}.bak"
+        mv "$target" "${target}.bak"
+    fi
+done < <(find home -type f -print0)
+stow --verbose --no-folding --target=$HOME home
 
 authinfo_file="${HOME}/.authinfo"
 if [ ! -f "${authinfo_file}" ]; then
@@ -151,9 +154,12 @@ else
     echo "authfinfo already configured..."
 fi
 
-if [ ! -f ~/.config/iterm2/shades-of-purple.itermcolors ]; then
+iterm_colors_dir="${HOME}/.config/iterm2"
+iterm_colors_file="${iterm_colors_dir}/shades-of-purple.itermcolors"
+if [ ! -f "${iterm_colors_file}" ]; then
     echo "Fetching shades-of-purple.itermcolors from Github..."
-    curl https://raw.githubusercontent.com/ahmadawais/shades-of-purple-iterm2/master/shades-of-purple.itermcolors > ~/.config/iterm2/shades-of-purple.itermcolors
+    mkdir -p "${iterm_colors_dir}"
+    curl -fsSL https://raw.githubusercontent.com/ahmadawais/shades-of-purple-iterm2/master/shades-of-purple.itermcolors -o "${iterm_colors_file}"
 else
     echo "shades-of-purple.itermcolors already configured..."
 fi
