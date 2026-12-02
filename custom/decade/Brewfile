@@ -7,3 +7,7 @@ brew "golangci-lint"
 
 # Temporal
 brew "temporal"
+
+# SpiceDB (provides `spicedb lsp` for .zed schemas in Emacs)
+tap "authzed/tap"
+cask "authzed/tap/spicedb"
