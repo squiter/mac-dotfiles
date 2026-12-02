@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+#
+# Fish-friendly wrapper around `cosmo env` / `cosmo good-morning`.
+#
+# `cosmo env` emits POSIX `export`/`unset` lines, which fish can't eval. This
+# script evaluates them in bash and re-emits the result as fish commands on
+# stdout, so the caller can `| source` them. A child process can't modify its
+# parent's environment, hence the sourcing (see conf.d/cosmo.fish).
+#
+# Usage:
+#   cosmo-env [--env staging|prod]                 # print fish `set -gx` lines
+#   cosmo-env good-morning [--env staging|prod]    # authenticate, then print them
+#
+#   cosmo-env | source                 # from fish
+#   good-morning                       # fish function defined in conf.d/cosmo.fish
+
+set -euo pipefail
+
+cosmo_bin="$(command -v cosmo || echo "${HOME}/.local/bin/cosmo")"
+if [[ ! -x "${cosmo_bin}" ]]; then
+    echo "cosmo-env: cosmo not found" >&2
+    exit 1
+fi
+
+run_good_morning=false
+cosmo_env="${COSMO_ENV:-staging}"
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        good-morning | gm) run_good_morning=true ;;
+        --env) cosmo_env="${2:?--env needs a value}"; shift ;;
+        --env=*) cosmo_env="${1#--env=}" ;;
+        -h | --help) sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "cosmo-env: unknown argument: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+if ${run_good_morning}; then
+    # stdout is being sourced by fish, so send all of good-morning's chatter to
+    # the terminal via stderr. Drop its "run eval ..." hint; we're doing that.
+    "${cosmo_bin}" --env "${cosmo_env}" good-morning 1>&2
+fi
+
+posix_env="$("${cosmo_bin}" --env "${cosmo_env}" env)"
+
+# Names of every variable cosmo touches, in order, deduplicated.
+names="$(printf '%s\n' "${posix_env}" \
+    | sed -nE 's/^[[:space:]]*(export|unset)[[:space:]]+([A-Za-z_][A-Za-z0-9_]*).*/\2/p' \
+    | awk '!seen[$0]++')"
+
+# Evaluate in a subshell with bash's own parser (handles any quoting cosmo
+# uses), then print each resulting value as a fish single-quoted string.
+(
+    set +u
+    eval "${posix_env}"
+    for name in ${names}; do
+        if [[ -n "${!name+x}" ]]; then
+            # Inside fish single quotes only \ and ' need escaping.
+            value="$(printf '%s' "${!name}" | sed -e 's/\\/\\\\/g' -e "s/'/\\\\'/g")"
+            printf "set -gx %s '%s'\n" "${name}" "${value}"
+        else
+            printf "set -e %s\n" "${name}"
+        fi
+    done
+)
