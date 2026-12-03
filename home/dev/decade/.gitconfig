@@ -1,3 +1,5 @@
 [user]
-  email = brunno.santos@decade.com
   signingkey = AE25FB3A8C2CF763
+
+[includeIf "gitdir:~/dev/decade/"]
+  path = ~/dev/decade/.gitconfig-work
