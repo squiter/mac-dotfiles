@@ -8,3 +8,8 @@
 .dexter.db-wal
 .projectile
 .dir-locals.el
+
+# Emacs lock, auto-save and backup files
+.#*
+\#*#
+*~
