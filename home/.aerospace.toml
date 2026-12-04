@@ -52,6 +52,18 @@ automatically-unhide-macos-hidden-apps = true
 [key-mapping]
     preset = 'qwerty'
 
+# Keep workspaces 11–19 on the external display; use the laptop when disconnected.
+[workspace-to-monitor-force-assignment]
+    11 = ['^LG SMART UHD$', 'built-in']
+    12 = ['^LG SMART UHD$', 'built-in']
+    13 = ['^LG SMART UHD$', 'built-in']
+    14 = ['^LG SMART UHD$', 'built-in']
+    15 = ['^LG SMART UHD$', 'built-in']
+    16 = ['^LG SMART UHD$', 'built-in']
+    17 = ['^LG SMART UHD$', 'built-in']
+    18 = ['^LG SMART UHD$', 'built-in']
+    19 = ['^LG SMART UHD$', 'built-in']
+
 # Gaps between windows (inner-*) and between monitor edges (outer-*).
 # Possible values:
 # - Constant:     gaps.outer.top = 8
@@ -138,6 +150,17 @@ automatically-unhide-macos-hidden-apps = true
     ctrl-8 = 'workspace 8'
     ctrl-9 = 'workspace 9'
 
+    # Access workspaces 11–19 on the other monitor.
+    ctrl-alt-cmd-1 = 'workspace 11'
+    ctrl-alt-cmd-2 = 'workspace 12'
+    ctrl-alt-cmd-3 = 'workspace 13'
+    ctrl-alt-cmd-4 = 'workspace 14'
+    ctrl-alt-cmd-5 = 'workspace 15'
+    ctrl-alt-cmd-6 = 'workspace 16'
+    ctrl-alt-cmd-7 = 'workspace 17'
+    ctrl-alt-cmd-8 = 'workspace 18'
+    ctrl-alt-cmd-9 = 'workspace 19'
+
     # See: https://nikitabobko.github.io/AeroSpace/commands#move-node-to-workspace
     ctrl-shift-1 = 'move-node-to-workspace 1'
     ctrl-shift-2 = 'move-node-to-workspace 2'
@@ -148,6 +171,16 @@ automatically-unhide-macos-hidden-apps = true
     ctrl-shift-7 = 'move-node-to-workspace 7'
     ctrl-shift-8 = 'move-node-to-workspace 8'
     ctrl-shift-9 = 'move-node-to-workspace 9'
+
+    ctrl-alt-cmd-shift-1 = 'move-node-to-workspace 11'
+    ctrl-alt-cmd-shift-2 = 'move-node-to-workspace 12'
+    ctrl-alt-cmd-shift-3 = 'move-node-to-workspace 13'
+    ctrl-alt-cmd-shift-4 = 'move-node-to-workspace 14'
+    ctrl-alt-cmd-shift-5 = 'move-node-to-workspace 15'
+    ctrl-alt-cmd-shift-6 = 'move-node-to-workspace 16'
+    ctrl-alt-cmd-shift-7 = 'move-node-to-workspace 17'
+    ctrl-alt-cmd-shift-8 = 'move-node-to-workspace 18'
+    ctrl-alt-cmd-shift-9 = 'move-node-to-workspace 19'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#workspace-back-and-forth
     alt-tab = 'workspace-back-and-forth'
