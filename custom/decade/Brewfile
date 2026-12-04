@@ -12,5 +12,8 @@ brew "temporal"
 tap "authzed/tap"
 cask "authzed/tap/spicedb"
 
+# OPA policies (provides `regal language-server` for .rego files in Emacs)
+brew "regal"
+
 # gRPC (`cosmo grpcurl` wraps it to call services with the Okta token)
 brew "grpcurl"
