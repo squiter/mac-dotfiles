@@ -75,7 +75,8 @@
     navigate = true  # use n and N to move between diff sections
 
 [credential "https://github.com"]
-    helper = !gh auth git-credential
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
 
 [filter "lfs"]
 	smudge = git-lfs smudge -- %f
@@ -88,6 +89,7 @@
 	sort = -committerdate
 [tag]
 	sort = version:refname
+	gpgSign = true
 [fetch]
 	prune = true
 	pruneTags = true
@@ -96,3 +98,6 @@
 	autoCorrect = prompt
 [pull]
 	rebase = true
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
