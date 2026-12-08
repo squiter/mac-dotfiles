@@ -44,8 +44,6 @@ update_all () {
 }
 
 update_homebrew () {
-    echo "==> Updating Homebrew..."
-
     if ! command -v brew >/dev/null 2>&1; then
         echo "Homebrew is not installed. Run update-dotfiles without arguments for the full setup." >&2
         return 1
