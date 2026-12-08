@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+plugins_dir="${HOME}/.omp/plugins"
+snapshot_dir="${HOME}/dev/code/mac-dotfiles/omp-plugins"
+
+if ! omp_bin="$(command -v omp)"; then
+    echo "OMP is not installed. Install it, then run sync_omp_plugins."
+    exit 0
+fi
+
+mkdir -p "${plugins_dir}"
+cp "${snapshot_dir}/package.json" "${snapshot_dir}/bun.lock" "${plugins_dir}/"
+(
+    cd "${plugins_dir}"
+    # The standalone OMP executable embeds Bun; no separate Bun install needed.
+    BUN_BE_BUN=1 "${omp_bin}" install --frozen-lockfile
+)
+
+state_file="${plugins_dir}/omp-plugins.lock.json"
+tmp_file="$(mktemp "${state_file}.XXXXXX")"
+trap 'rm -f "${tmp_file}"' EXIT
+if [[ -f "${state_file}" ]]; then
+    jq --slurpfile shared "${snapshot_dir}/state.json" \
+        '.plugins = $shared[0].plugins' "${state_file}" > "${tmp_file}"
+else
+    jq '. + {settings: {}}' "${snapshot_dir}/state.json" > "${tmp_file}"
+fi
+mv "${tmp_file}" "${state_file}"
+echo "Restored pinned OMP plugins; private settings were preserved. Restart OMP to load changes."

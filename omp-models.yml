@@ -1,0 +1,4 @@
+providers:
+  openrouter:
+    apiKey: >-
+      !fish -c 'source "$HOME/.secrets.fish"; and test -n "$OPENROUTER_API_KEY"; and printf %s "$OPENROUTER_API_KEY"'

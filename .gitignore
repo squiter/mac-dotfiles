@@ -1,2 +1,7 @@
 # Machine-specific Stream Deck backups
 /home/stream-deck/
+
+# Only portable OMP manifests and sanitized state belong in Git
+/omp-plugins/node_modules/
+/omp-plugins/cache/
+/omp-plugins/omp-plugins.lock.json

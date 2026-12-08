@@ -164,12 +164,15 @@ while IFS= read -r -d '' file; do
 done < <(find home -type f -print0)
 stow --verbose --no-folding --target=$HOME home
 
+## OMP is installed by the Brewfile; preserve machine-local model settings
+omp --version
+bash "${script_dir}/home/bin/sync_omp_config"
+
 ## Use the installed Nerd Font for OMP's Powerline status bar
-if command -v omp >/dev/null 2>&1; then
-    omp config set symbolPreset nerd
-else
-    echo "OMP is not installed. After installing it, run: omp config set symbolPreset nerd"
-fi
+omp config set symbolPreset nerd
+
+## Restore the shared plugin revisions without copying private plugin settings
+bash "${script_dir}/home/bin/sync_omp_plugins"
 
 authinfo_file="${HOME}/.authinfo"
 if [ ! -f "${authinfo_file}" ]; then

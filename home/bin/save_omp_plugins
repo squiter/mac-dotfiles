@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+plugins_dir="${HOME}/.omp/plugins"
+snapshot_dir="${HOME}/dev/code/mac-dotfiles/omp-plugins"
+
+mkdir -p "${snapshot_dir}"
+# Only enablement/features are portable; plugin settings may contain secrets.
+jq '{plugins: (.plugins | with_entries(.value |= {version, enabledFeatures, enabled}))}' \
+    "${plugins_dir}/omp-plugins.lock.json" > "${snapshot_dir}/state.json"
+cp "${plugins_dir}/package.json" "${plugins_dir}/bun.lock" "${snapshot_dir}/"
+echo "Saved OMP plugins. Review and commit omp-plugins/ to share them."

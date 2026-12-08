@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+omp_bin="$(command -v omp)"
+BUN_BE_BUN=1 "${omp_bin}" -e '
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [sharedPath, agentDir] = process.argv.slice(-2);
+const shared = Bun.YAML.parse(readFileSync(sharedPath, "utf8"));
+const modelsPath = join(agentDir, "models.yml");
+const original = existsSync(modelsPath) ? readFileSync(modelsPath, "utf8") : null;
+const config = original === null ? {} : Bun.YAML.parse(original);
+config.providers ??= {};
+for (const [provider, settings] of Object.entries(shared.providers)) {
+    config.providers[provider] = { ...config.providers[provider], ...settings };
+}
+const updated = Bun.YAML.stringify(config);
+if (updated !== original) {
+    mkdirSync(agentDir, { recursive: true });
+    if (original !== null) {
+        const backup = `${modelsPath}.bak-${Date.now()}-${process.pid}`;
+        writeFileSync(backup, original, { mode: 0o600, flag: "wx" });
+        console.log(`Backed up OMP models to ${backup}`);
+    }
+    const temporary = `${modelsPath}.tmp-${process.pid}`;
+    try {
+        writeFileSync(temporary, updated, { mode: 0o600, flag: "wx" });
+        renameSync(temporary, modelsPath);
+    } finally {
+        rmSync(temporary, { force: true });
+    }
+}
+console.log("Configured OMP credential lookup; machine-local model settings preserved.");
+' "${HOME}/dev/code/mac-dotfiles/omp-models.yml" "${HOME}/.omp/agent"

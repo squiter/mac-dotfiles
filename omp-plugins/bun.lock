@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "omp-plugins",
+      "dependencies": {
+        "omp-side": "github:wolfiesch/omp-side",
+      },
+    },
+  },
+  "packages": {
+    "omp-side": ["omp-side@github:wolfiesch/omp-side#559e8a5", {}, "wolfiesch-omp-side-559e8a5", "sha512-lcovPHJ+Jqh/sfqUiLOw7yT6rgaXvdp+tpHAg+3bEei0QKDzi2bLeygC8fUn9xWIV5rZ+sbBspU57P196bF6GQ=="],
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "plugins": {
+    "omp-side": {
+      "version": "0.5.1",
+      "enabledFeatures": null,
+      "enabled": true
+    }
+  }
+}
