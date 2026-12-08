@@ -6,6 +6,21 @@ Just clone this repo, move yourself to it and run:
 ./setup.sh
 ```
 
+## cmux
+
+The Brewfile installs cmux. Setup uses Stow to link
+`home/.config/cmux/cmux.json` to `~/.config/cmux/cmux.json`.
+Edit this file to keep cmux shortcuts in Git, then run `cmux reload-config`.
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+X, then Shift+Backslash | Split right |
+| Ctrl+X, then - | Split down |
+| Ctrl+X, then O | Run `cd $(all_projects \| fzf)` in the current terminal |
+
+The project picker uses the existing `all_projects` shell alias and `fzf`.
+It sends the command to whichever program is running in the terminal.
+
 ## Additional configs that I failed to automate
 
 ### iTerm2

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manaflow-ai/cmux/main/web/data/cmux.schema.json",
+  "schemaVersion": 1,
+  "shortcuts": {
+    "bindings": {
+      "splitRight": ["ctrl+x", "shift+\\"],
+      "splitDown": ["ctrl+x", "-"]
+    }
+  },
+  "actions": {
+    "project-picker": {
+      "type": "command",
+      "title": "Go to Project",
+      "command": "cd $(all_projects | fzf)",
+      "target": "currentTerminal",
+      "shortcut": ["ctrl+x", "o"]
+    }
+  }
+}
