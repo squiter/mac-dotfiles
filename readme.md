@@ -21,6 +21,14 @@ Edit this file to keep cmux shortcuts in Git, then run `cmux reload-config`.
 The project picker uses the existing `all_projects` shell alias and `fzf`.
 It sends the command to whichever program is running in the terminal.
 
+## OMP
+
+When OMP is installed, setup applies `symbolPreset: nerd` using
+`omp config set symbolPreset nerd`, preserving other OMP settings.
+This uses the configured Nerd Font for full-height Powerline edges in both
+cmux and Ghostty. OMP itself and its private configuration are not managed here.
+If you install OMP after running setup, run the command above once.
+
 ## Additional configs that I failed to automate
 
 ### iTerm2

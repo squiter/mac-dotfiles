@@ -164,6 +164,13 @@ while IFS= read -r -d '' file; do
 done < <(find home -type f -print0)
 stow --verbose --no-folding --target=$HOME home
 
+## Use the installed Nerd Font for OMP's Powerline status bar
+if command -v omp >/dev/null 2>&1; then
+    omp config set symbolPreset nerd
+else
+    echo "OMP is not installed. After installing it, run: omp config set symbolPreset nerd"
+fi
+
 authinfo_file="${HOME}/.authinfo"
 if [ ! -f "${authinfo_file}" ]; then
     echo "Fetching authinfo from 1Password..."
