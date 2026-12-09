@@ -43,6 +43,29 @@ even without an interactive shell (such as `/side` in cmux). Provision that
 private file on each Mac with `OPENROUTER_API_KEY`; its contents are never
 stored in this repository. Run `sync_omp_config` after changing `omp-models.yml`.
 
+### Shared guidance and private context
+
+Stow installs `home/.omp/agent/AGENTS.md` and its two portable imports:
+`guidance/common.md` (personal preferences and publishing rules) and
+`guidance/obsidian.md` (reusable note workflows). Edit those files to share
+reviewed guidance across machines.
+
+The entry point also imports the optional `~/.omp/agent/private.local.md`.
+Keep vault locations, company details, and other private instructions there;
+it can import further local files such as `guidance/decade.local.md`.
+Provision private guidance separately on each machine. A missing optional
+import is left as text by OMP and does not prevent the shared rules loading.
+
+Private imports load globally on that machine, including when working on
+company notes outside a code checkout. This separates publication, not model
+access: it does not isolate profiles, sessions, or memory stores.
+
+Only the three reviewed guidance files are allowlisted under `home/.omp/`.
+Do not copy OMP configuration, credentials, sessions, generated memories, or
+company guidance into the repository or force-add ignored files. Keep new
+memories private; promote only reviewed, sanitized lessons into shared rules.
+Start a new OMP session after changing guidance to load the updated imports.
+
 ### Shared plugins
 
 `omp-plugins/` stores the npm/Git plugin manifest, Bun lockfile (exact revisions),

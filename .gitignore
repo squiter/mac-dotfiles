@@ -5,3 +5,13 @@
 /omp-plugins/node_modules/
 /omp-plugins/cache/
 /omp-plugins/omp-plugins.lock.json
+
+# Only explicitly reviewed OMP guidance belongs in the shared home package
+/home/.omp/*
+!/home/.omp/agent/
+/home/.omp/agent/*
+!/home/.omp/agent/AGENTS.md
+!/home/.omp/agent/guidance/
+/home/.omp/agent/guidance/*
+!/home/.omp/agent/guidance/common.md
+!/home/.omp/agent/guidance/obsidian.md

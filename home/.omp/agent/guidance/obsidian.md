@@ -1,0 +1,10 @@
+# Obsidian
+
+- The user has the Obsidian CLI installed as `obsidian` and prefers agents to use it for Obsidian work when supported and permitted by the tool policy.
+- Confirm available vaults and their current paths with `obsidian vaults verbose`; use `obsidian help <command>` for current syntax. Use the vault specified in local guidance or by the user; if several are available and the intended one is unclear, ask rather than relying on the active vault.
+- Prefer the CLI for note discovery, reading, links/backlinks, aliases/properties, and supported note-management operations. Use the harness's content-addressed editing tool when an existing file needs a precise patch or tool policy requires it.
+- Explicitly select `vault=<vault name>` and `file="Note name"` or `path="vault-relative/note.md"`. Do not rely on the active note. `file=` resolves names like wikilinks; `path=` selects an exact path.
+- Notes move between folders: resolve their current location through the CLI instead of assuming they remain in `0. Inbox`. Quote names and paths containing spaces.
+- Preserve aliases, properties, and links. After a mutation, verify the relevant result through the CLI. Do not silently fall back after a CLI error; explain any filesystem fallback.
+- Whenever creating an Obsidian entry with an `ai_generated` frontmatter property, also include `reviewed_at`. Leave `reviewed_at: null` until an actual review date is established; do not use the generation date as a review date.
+- Whenever creating or updating an Obsidian note, look for meaningful connections to notes already in the user's vault. Discover current paths with the CLI, read relevant candidates, and add selective wikilinks where the relationship genuinely helps understanding. Prefer contextual inline links; explain non-obvious connections in a short related-notes section. Do not force unrelated links, create placeholder notes just to link them, or present historical background as current evidence. Verify that added links resolve to the intended existing notes.
