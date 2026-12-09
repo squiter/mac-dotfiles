@@ -4,9 +4,15 @@
             "complex_modifications": {
                 "rules": [
                     {
-                        "description": "Holding G or H to Hyper",
+                        "description": "Built-in keyboard: hold G/H for Control-Option-Command; tap for letters",
                         "manipulators": [
                             {
+                                "conditions": [
+                                    {
+                                        "type": "device_if",
+                                        "identifiers": [{ "is_built_in_keyboard": true }]
+                                    }
+                                ],
                                 "from": { "key_code": "g" },
                                 "to": [
                                     {
@@ -18,6 +24,12 @@
                                 "type": "basic"
                             },
                             {
+                                "conditions": [
+                                    {
+                                        "type": "device_if",
+                                        "identifiers": [{ "is_built_in_keyboard": true }]
+                                    }
+                                ],
                                 "from": { "key_code": "h" },
                                 "to": [
                                     {
@@ -85,9 +97,15 @@
                         ]
                     },
                     {
-                        "description": "Using parenthesys on Shifts when pressed once",
+                        "description": "Built-in keyboard: tap Shift for parentheses; hold for Shift",
                         "manipulators": [
                             {
+                                "conditions": [
+                                    {
+                                        "type": "device_if",
+                                        "identifiers": [{ "is_built_in_keyboard": true }]
+                                    }
+                                ],
                                 "from": { "key_code": "left_shift" },
                                 "to": [
                                     {
@@ -104,6 +122,12 @@
                                 "type": "basic"
                             },
                             {
+                                "conditions": [
+                                    {
+                                        "type": "device_if",
+                                        "identifiers": [{ "is_built_in_keyboard": true }]
+                                    }
+                                ],
                                 "from": { "key_code": "right_shift" },
                                 "to": [
                                     {
