@@ -11,7 +11,6 @@
     "editor.formatOnSave": true,
     "terminal.integrated.scrollback": 100000,
     "extensions.ignoreRecommendations": true,
-    "lexical.server.releasePathOverride": "/Users/brunno.dossantosleite/home/bin",
     "git.openRepositoryInParentFolders": "always",
     "terminal.external.osxExec": "Ghostty.app",
     "terminal.integrated.macOptionIsMeta": true,

@@ -27,20 +27,12 @@ Examples:
 EOF
 }
 
-update_remote_homebrew () {
-    if [[ ${HOME} == *dossantos* ]]; then
-        echo "-> Running from Remote machine..."
-        brew bundle --file="${dotfiles_dir}/custom/remote/Brewfile"
-    fi
-}
-
 update_all () {
     echo "==> Updating dotfiles..."
     (
         cd "${dotfiles_dir}"
         ./setup.sh
     )
-    update_remote_homebrew
 }
 
 update_homebrew () {
@@ -51,7 +43,6 @@ update_homebrew () {
 
     brew update
     brew bundle --file="${dotfiles_dir}/Brewfile"
-    update_remote_homebrew
 }
 
 update_stow_links () {
