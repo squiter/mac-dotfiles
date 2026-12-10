@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+dotfiles_dir="${HOME}/dev/code/mac-dotfiles"
+dry_run=false
+
+show_help () {
+    cat <<'EOF'
+Usage: cleanup-dotfiles [--dry-run]
+
+Remove broken symlinks in $HOME pointing into mac-dotfiles/home and clean up
+obsolete setup artifacts (such as ~/.config/iterm2 and empty ~/iterm2).
+
+Options:
+  -n, --dry-run   Show what would be removed without deleting anything
+  -h, --help      Show this help
+EOF
+}
+
+for arg in "$@"; do
+    case "${arg}" in
+        -n|--dry-run)
+            dry_run=true
+            ;;
+        -h|--help)
+            show_help
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: ${arg}" >&2
+            show_help >&2
+            exit 2
+            ;;
+    esac
+done
+
+removed=0
+
+remove_path () {
+    local path="$1"
+    if [[ ${dry_run} == true ]]; then
+        echo "[dry-run] Would remove: ${path}"
+    else
+        rm -f "${path}"
+        echo "Removed: ${path}"
+    fi
+    removed=$((removed + 1))
+}
+
+remove_empty_dir () {
+    local dir="$1"
+    [[ -d "${dir}" && ! -L "${dir}" ]] || return 0
+    if [[ -z "$(ls -A "${dir}")" ]]; then
+        if [[ ${dry_run} == true ]]; then
+            echo "[dry-run] Would remove empty dir: ${dir}"
+        else
+            rmdir "${dir}"
+            echo "Removed empty dir: ${dir}"
+        fi
+        removed=$((removed + 1))
+    fi
+}
+
+is_dotfiles_home_target () {
+    local link="$1"
+    local target
+    target="$(readlink "${link}")"
+
+    case "${target}" in
+        "${dotfiles_dir}/home/"*|*/mac-dotfiles/home/*|dev/code/mac-dotfiles/home/*)
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+scan_dir () {
+    local dir="$1"
+    local depth="$2"
+    [[ -d "${dir}" ]] || return 0
+
+    while IFS= read -r -d '' link; do
+        if [[ ! -e "${link}" ]] && is_dotfiles_home_target "${link}"; then
+            remove_path "${link}"
+        fi
+    done < <(find "${dir}" -maxdepth "${depth}" -type l -print0 2>/dev/null)
+}
+
+scan_dir "${HOME}" 1
+scan_dir "${HOME}/bin" 1
+scan_dir "${HOME}/iterm2" 1
+scan_dir "${HOME}/raycast" 1
+scan_dir "${HOME}/.gnupg" 1
+scan_dir "${HOME}/.config" 4
+scan_dir "${HOME}/.omp" 4
+scan_dir "${HOME}/dev" 2
+scan_dir "${HOME}/Library/Application Support/Cursor/User" 1
+scan_dir "${HOME}/Library/Application Support/com.mitchellh.ghostty" 1
+
+# Remove obsolete setup.sh artifacts
+iterm_colors_file="${HOME}/.config/iterm2/shades-of-purple.itermcolors"
+if [[ -f "${iterm_colors_file}" ]]; then
+    remove_path "${iterm_colors_file}"
+fi
+
+remove_empty_dir "${HOME}/iterm2"
+remove_empty_dir "${HOME}/.config/iterm2"
+
+if (( removed == 0 )); then
+    echo "No obsolete dotfiles links or artifacts found."
+elif [[ ${dry_run} == true ]]; then
+    echo "Dry run complete: ${removed} item(s) would be removed."
+else
+    echo "Cleanup complete: ${removed} item(s) removed."
+fi
