@@ -164,6 +164,9 @@ while IFS= read -r -d '' file; do
 done < <(find home -type f -print0)
 stow --verbose --no-folding --target=$HOME home
 
+## Install Neovim Tree-sitter parsers declared in home/.config/nvim/init.lua
+nvim --headless '+lua require("nvim-treesitter").install(vim.g.emacs_parity_ts_parsers):wait(300000)' +qa
+
 ## OMP is installed by the Brewfile; preserve machine-local model settings
 omp --version
 bash "${script_dir}/home/bin/sync_omp_config"

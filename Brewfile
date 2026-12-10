@@ -42,6 +42,7 @@ brew "hashicorp/tap/terraform"
 brew "the_silver_searcher"
 brew "tlrc"
 brew "tree"
+brew "tree-sitter-cli"
 brew "wget"
 brew "wxwidgets"
 
