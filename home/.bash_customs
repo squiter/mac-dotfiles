@@ -37,7 +37,7 @@ if [ -d "$HOME/bin" ] ; then
     PATH="$HOME/bin:$PATH"
 fi
 
-export CDPATH=".:~/:~/Downloads:~/dev/code:~/dev/nu:~/dev/finbits"
+export CDPATH=".:~/:~/Downloads:~/dev/code:~/dev/nu"
 
 # Ignore case
 shopt -s cdspell
@@ -164,9 +164,6 @@ if [ -f "$HOME/dev/code/fzf-tab-completion/bash/fzf-bash-completion.sh" ] ; then
     source "$HOME/dev/code/fzf-tab-completion/bash/fzf-bash-completion.sh"
     bind -x '"\t": fzf_bash_completion'
 fi
-
-# FinBits custom Configurations
-source_if_exists $HOME/.bash_finbits_customs
 
 # Pipx
 export PATH="$PATH:/Users/squiter/.local/bin"

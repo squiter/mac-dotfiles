@@ -32,7 +32,7 @@ if [ -d "$HOME/bin" ] ; then
     PATH="$HOME/bin:$PATH"
 fi
 
-export CDPATH=".:~/:~/Downloads:~/dev/code:~/dev/nu:~/dev/finbits"
+export CDPATH=".:~/:~/Downloads:~/dev/code:~/dev/nu"
 
 # Ignore case
 shopt -s cdspell
@@ -77,9 +77,6 @@ bind '"\C-xn": " \C-b\C-k \C-u`__call_navi`\e\C-e\C-a\C-y\C-h\C-e\e \C-y\ey\C-x\
 # Mise
 eval "$(/opt/homebrew/bin/mise activate bash)"
 source_if_exists $HOME/.local/share/mise/mise_completions 
-
-# FinBits custom Configurations
-source_if_exists $HOME/.bash_finbits_customs
 
 # OpenAI ChatGPT Functions
 source_if_exists $HOME/.bash_functions_chatgpt
