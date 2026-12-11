@@ -51,7 +51,7 @@ if status is-interactive
 
         __d12_prompt__check_duration
 
-        string join '' -- $stat ' ' (set_color green) '[📁 ' (prompt_pwd)']' (set_color normal) (fish_vcs_prompt) '> '
+        string join '' -- "$__CMUX_PROMPT_DOT" $stat ' ' (set_color green) '[📁 ' (prompt_pwd)']' (set_color normal) (fish_vcs_prompt) '> '
     end
 
     function fzf_history
