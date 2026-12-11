@@ -2,12 +2,24 @@
 
 set -euo pipefail
 
-omp_bin="$(command -v omp)"
+if ! omp_bin="$(command -v omp)"; then
+    echo "Skipping OMP config sync: omp is not installed."
+    exit 0
+fi
+
+dotfiles_dir="${HOME}/dev/code/mac-dotfiles"
+personal_config_path=""
+# The Decade laptop is identified by its home directory
+# (same rule used by setup.sh and home/.gitconfig)
+if [[ "${HOME}" != "/Users/brunno.santos" ]]; then
+    personal_config_path="${dotfiles_dir}/omp-config.personal.yml"
+fi
+
 BUN_BE_BUN=1 "${omp_bin}" -e '
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const [sharedModelsPath, sharedConfigPath, agentDir] = process.argv.slice(-3);
+const [sharedModelsPath, sharedConfigPath, personalConfigPath, agentDir] = process.argv.slice(-4);
 
 function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -25,6 +37,8 @@ function deepMerge(target, source) {
     return result;
 }
 
+let changed = false;
+
 function writeAtomicWithBackup(filePath, original, updated, label) {
     if (updated === original) return;
     mkdirSync(agentDir, { recursive: true });
@@ -40,6 +54,7 @@ function writeAtomicWithBackup(filePath, original, updated, label) {
     } finally {
         rmSync(temporary, { force: true });
     }
+    changed = true;
 }
 
 const sharedModels = Bun.YAML.parse(readFileSync(sharedModelsPath, "utf8"));
@@ -56,8 +71,16 @@ const sharedConfig = Bun.YAML.parse(readFileSync(sharedConfigPath, "utf8"));
 const configPath = join(agentDir, "config.yml");
 const originalConfig = existsSync(configPath) ? readFileSync(configPath, "utf8") : null;
 const localConfig = originalConfig === null ? {} : (Bun.YAML.parse(originalConfig) ?? {});
-const mergedConfig = deepMerge(localConfig, sharedConfig);
+let mergedConfig = deepMerge(localConfig, sharedConfig);
+if (personalConfigPath && existsSync(personalConfigPath)) {
+    const personalConfig = Bun.YAML.parse(readFileSync(personalConfigPath, "utf8"));
+    mergedConfig = deepMerge(mergedConfig, personalConfig);
+}
 writeAtomicWithBackup(configPath, originalConfig, Bun.YAML.stringify(mergedConfig), "OMP config");
 
-console.log("Configured OMP settings and credential lookup; machine-local settings preserved.");
-' "${HOME}/dev/code/mac-dotfiles/omp-models.yml" "${HOME}/dev/code/mac-dotfiles/omp-config.yml" "${HOME}/.omp/agent"
+if (changed) {
+    console.log("Configured OMP settings and credential lookup; machine-local settings preserved.");
+} else {
+    console.log("OMP config already up to date.");
+}
+' "${dotfiles_dir}/omp-models.yml" "${dotfiles_dir}/omp-config.yml" "${personal_config_path}" "${HOME}/.omp/agent"

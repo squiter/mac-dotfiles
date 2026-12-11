@@ -1,0 +1,7 @@
+modelRoles:
+  default: openrouter/moonshotai/kimi-k3.1-pro
+  smol: openrouter/deepseek/deepseek-v4.1-flash
+task:
+  agentModelOverrides:
+    scout: openrouter/deepseek/deepseek-v4.1-flash
+    sonic: openrouter/deepseek/deepseek-v4.1-flash

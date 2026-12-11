@@ -15,6 +15,7 @@ Actions:
   all                 Run the existing full setup (default)
   homebrew, brew      Update Homebrew and install Brewfile dependencies
   stow                Refresh the Emacs and mac-dotfiles stow links
+  omp                 Sync OMP config, plugins, and omp-memory dream LaunchAgents
   help                Show this help
 
 Options can also use their --long form, such as --homebrew or --stow.
@@ -64,12 +65,20 @@ update_stow_links () {
     )
 }
 
+update_omp () {
+    echo "==> Syncing OMP configuration, plugins, and omp-memory dream..."
+    bash "${dotfiles_dir}/home/bin/sync_omp_config"
+    bash "${dotfiles_dir}/home/bin/sync_omp_plugins"
+    bash "${dotfiles_dir}/home/bin/setup-omp-memory-dream"
+}
+
 if (( $# == 0 )); then
     update_all
 else
     run_all=false
     run_homebrew=false
     run_stow=false
+    run_omp=false
 
     for action in "$@"; do
         case "${action}" in
@@ -81,6 +90,9 @@ else
                 ;;
             stow|--stow)
                 run_stow=true
+                ;;
+            omp|--omp)
+                run_omp=true
                 ;;
             help|-h|--help)
                 show_help
@@ -95,7 +107,7 @@ else
     done
 
     if [[ ${run_all} == true ]]; then
-        if [[ ${run_homebrew} == true || ${run_stow} == true ]]; then
+        if [[ ${run_homebrew} == true || ${run_stow} == true || ${run_omp} == true ]]; then
             echo "The all action cannot be combined with other actions." >&2
             exit 2
         fi
@@ -107,6 +119,10 @@ else
 
         if [[ ${run_stow} == true ]]; then
             update_stow_links
+        fi
+
+        if [[ ${run_omp} == true ]]; then
+            update_omp
         fi
     fi
 fi

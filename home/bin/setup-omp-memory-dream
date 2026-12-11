@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Checks and ensures the omp-memory config, local git store, and macOS LaunchAgents
+# (04:00 dream + 13:00 catchup) are set up on the current machine.
+# Idempotent: does nothing when already configured, and skips cleanly if omp-memory
+# is not cloned on this machine.
+
+resolve_ext_dir() {
+    local candidates=()
+    if [[ -n "${OMP_MEMORY_EXT_DIR:-}" ]]; then
+        candidates+=("${OMP_MEMORY_EXT_DIR}")
+    fi
+    candidates+=(
+        "${HOME}/dev/decade/omp-extensions/harness-plugins/omp-memory"
+        "${HOME}/dev/code/omp-extensions/harness-plugins/omp-memory"
+    )
+    for dir in "${candidates[@]}"; do
+        if [[ -f "${dir}/index.ts" ]]; then
+            printf '%s\n' "${dir}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if ! ext_dir="$(resolve_ext_dir)"; then
+    echo "Skipping omp-memory dream setup: omp-memory not found (set OMP_MEMORY_EXT_DIR or clone omp-extensions)."
+    exit 0
+fi
+
+if ! omp_bin="$(command -v omp)"; then
+    echo "Skipping omp-memory dream setup: omp is not installed."
+    exit 0
+fi
+
+store="${OMP_MEMORY_STORE:-${HOME}/workspace/agent-memory}"
+model="${OMP_MEMORY_MODEL:-openrouter/z-ai/glm-5.3-flash}"
+lab_user="${LAB_USER:-Brunno}"
+lab_handles="${LAB_HANDLES:-squiter,Brunno dos Santos}"
+runner="${HOME}/.omp/agent/omp-memory-dream.sh"
+agents_dir="${HOME}/Library/LaunchAgents"
+log_path="${store}/journal/dream.log"
+changed=0
+
+if [[ ! -x "${runner}" ]]; then
+    echo "error: dream runner not found or not executable at ${runner} (run stow first)" >&2
+    exit 1
+fi
+
+# 1. Ensure ~/.omp/agent/config.yml loads omp-memory and its skills directory
+config_status="$(BUN_BE_BUN=1 "${omp_bin}" -e '
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [agentDir, extDir, storeDir, homeDir] = process.argv.slice(-4);
+const configPath = join(agentDir, "config.yml");
+const original = existsSync(configPath) ? readFileSync(configPath, "utf8") : null;
+const config = original === null ? {} : (Bun.YAML.parse(original) ?? {});
+const expandHome = (p) => (p.startsWith("~/") ? join(homeDir, p.slice(2)) : p);
+
+let dirty = false;
+config.extensions = Array.isArray(config.extensions) ? config.extensions : [];
+if (!config.extensions.some((p) => typeof p === "string" && expandHome(p) === extDir)) {
+    config.extensions.push(extDir);
+    dirty = true;
+}
+
+const skillsDir = join(storeDir, "skills");
+const skillsDisplay = storeDir === join(homeDir, "workspace/agent-memory") ? "~/workspace/agent-memory/skills" : skillsDir;
+config.skills = config.skills && typeof config.skills === "object" ? config.skills : {};
+config.skills.customDirectories = Array.isArray(config.skills.customDirectories) ? config.skills.customDirectories : [];
+if (!config.skills.customDirectories.some((p) => typeof p === "string" && expandHome(p) === skillsDir)) {
+    config.skills.customDirectories.push(skillsDisplay);
+    dirty = true;
+}
+
+if (!dirty) {
+    console.log("unchanged");
+    process.exit(0);
+}
+
+mkdirSync(agentDir, { recursive: true });
+const updated = Bun.YAML.stringify(config);
+if (original !== null) {
+    const backup = `${configPath}.bak-${Date.now()}-${process.pid}`;
+    writeFileSync(backup, original, { mode: 0o600, flag: "wx" });
+}
+const tmp = `${configPath}.tmp-${process.pid}`;
+try {
+    writeFileSync(tmp, updated, { mode: 0o600, flag: "wx" });
+    renameSync(tmp, configPath);
+} finally {
+    rmSync(tmp, { force: true });
+}
+console.log("updated");
+' "${HOME}/.omp/agent" "${ext_dir}" "${store}" "${HOME}")"
+
+if [[ "${config_status}" == "updated" ]]; then
+    echo "Updated ~/.omp/agent/config.yml with omp-memory extension and skills directory"
+    changed=1
+fi
+
+# 2. Ensure local git store is initialized with gpgsign disabled (for unattended launchd commits)
+if [[ ! -d "${store}/journal" ]]; then
+    mkdir -p "${store}/journal"
+    changed=1
+fi
+if [[ ! -d "${store}/.git" ]]; then
+    git -C "${store}" init -q
+    echo "Initialized omp-memory git store at ${store}"
+    changed=1
+fi
+if [[ "$(git -C "${store}" config --local --get commit.gpgsign || true)" != "false" ]]; then
+    git -C "${store}" config --local commit.gpgsign false
+    changed=1
+fi
+if [[ ! -f "${store}/.gitignore" ]]; then
+    printf 'journal/current/*.rejected.log\n' > "${store}/.gitignore"
+    changed=1
+fi
+if [[ ! -f "${store}/.claude-skills" ]]; then
+    printf 'skip\n' > "${store}/.claude-skills"
+    changed=1
+fi
+
+# 3. Ensure LaunchAgents plists exist with up-to-date paths and are loaded in launchd
+mkdir -p "${agents_dir}"
+uid_num="$(id -u)"
+
+render_plist() {
+    local label=$1
+    local hour=$2
+    local extra_arg=${3:-}
+
+    cat <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>${label}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>${runner}</string>
+EOF
+    if [[ -n "${extra_arg}" ]]; then
+        printf '    <string>%s</string>\n' "${extra_arg}"
+    fi
+    cat <<EOF
+  </array>
+  <key>WorkingDirectory</key><string>${ext_dir}/lab</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key><string>${HOME}</string>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>OMP_MEMORY_MODEL</key><string>${model}</string>
+    <key>OMP_MEMORY_STORE</key><string>${store}</string>
+    <key>OMP_MEMORY_EXT_DIR</key><string>${ext_dir}</string>
+    <key>LAB_STORE</key><string>${store}</string>
+    <key>LAB_USER</key><string>${lab_user}</string>
+    <key>LAB_HANDLES</key><string>${lab_handles}</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>${hour}</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>${log_path}</string>
+  <key>StandardErrorPath</key><string>${log_path}</string>
+</dict>
+</plist>
+EOF
+}
+
+ensure_launch_agent() {
+    local label=$1
+    local hour=$2
+    local extra_arg=${3:-}
+    local plist="${agents_dir}/${label}.plist"
+    local tmp_plist
+    local needs_reload=0
+
+    tmp_plist="$(mktemp "${plist}.XXXXXX")"
+    render_plist "${label}" "${hour}" "${extra_arg}" > "${tmp_plist}"
+    plutil -lint "${tmp_plist}" >/dev/null
+
+    if [[ ! -f "${plist}" ]] || ! cmp -s "${tmp_plist}" "${plist}"; then
+        mv "${tmp_plist}" "${plist}"
+        echo "Updated ${plist}"
+        needs_reload=1
+        changed=1
+    else
+        rm -f "${tmp_plist}"
+    fi
+
+    if ! launchctl print "gui/${uid_num}/${label}" >/dev/null 2>&1; then
+        needs_reload=1
+        changed=1
+    fi
+
+    if [[ ${needs_reload} -eq 1 ]]; then
+        launchctl bootout "gui/${uid_num}" "${plist}" 2>/dev/null || true
+        launchctl bootstrap "gui/${uid_num}" "${plist}"
+        echo "Loaded LaunchAgent ${label}"
+    fi
+}
+
+ensure_launch_agent "com.penrose.omp-memory-dream" 4
+ensure_launch_agent "com.penrose.omp-memory-dream-catchup" 13 "--if-failed"
+
+if [[ ${changed} -eq 0 ]]; then
+    echo "omp-memory dream already configured."
+else
+    echo "omp-memory dream configured (store: ${store})."
+fi

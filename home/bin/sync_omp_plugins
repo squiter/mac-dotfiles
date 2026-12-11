@@ -11,12 +11,19 @@ if ! omp_bin="$(command -v omp)"; then
 fi
 
 mkdir -p "${plugins_dir}"
-cp "${snapshot_dir}/package.json" "${snapshot_dir}/bun.lock" "${plugins_dir}/"
-(
-    cd "${plugins_dir}"
-    # The standalone OMP executable embeds Bun; no separate Bun install needed.
-    BUN_BE_BUN=1 "${omp_bin}" install --frozen-lockfile
-)
+
+changed=0
+if [[ ! -d "${plugins_dir}/node_modules" ]] \
+    || ! cmp -s "${snapshot_dir}/package.json" "${plugins_dir}/package.json" \
+    || ! cmp -s "${snapshot_dir}/bun.lock" "${plugins_dir}/bun.lock"; then
+    cp "${snapshot_dir}/package.json" "${snapshot_dir}/bun.lock" "${plugins_dir}/"
+    (
+        cd "${plugins_dir}"
+        # The standalone OMP executable embeds Bun; no separate Bun install needed.
+        BUN_BE_BUN=1 "${omp_bin}" install --frozen-lockfile
+    )
+    changed=1
+fi
 
 state_file="${plugins_dir}/omp-plugins.lock.json"
 tmp_file="$(mktemp "${state_file}.XXXXXX")"
@@ -27,5 +34,14 @@ if [[ -f "${state_file}" ]]; then
 else
     jq '. + {settings: {}}' "${snapshot_dir}/state.json" > "${tmp_file}"
 fi
-mv "${tmp_file}" "${state_file}"
-echo "Restored pinned OMP plugins; private settings were preserved. Restart OMP to load changes."
+
+if [[ ! -f "${state_file}" ]] || ! cmp -s "${tmp_file}" "${state_file}"; then
+    mv "${tmp_file}" "${state_file}"
+    changed=1
+fi
+
+if [[ ${changed} -eq 1 ]]; then
+    echo "Restored pinned OMP plugins; private settings were preserved. Restart OMP to load changes."
+else
+    echo "OMP plugins already up to date."
+fi

@@ -27,9 +27,19 @@ The Brewfile installs OMP through the
 [official Homebrew formula](https://omp.sh/docs/install), `can1357/tap/omp`.
 It is managed by `brew bundle`, including through `update-dotfiles`.
 
-Setup checks `omp --version`, runs `sync_omp_config`, and restores the shared
-plugins. Provider credentials, model selection, and other private configuration
-still need to be configured on each new Mac.
+Setup (and `update-dotfiles` / `update-dotfiles omp`) checks `omp --version`
+and idempotently ensures all OMP pieces are configured:
+
+1. `sync_omp_config` — merges `omp-models.yml`, `omp-config.yml`, and (on
+   personal Macs) `omp-config.personal.yml` into `~/.omp/agent/`
+2. `sync_omp_plugins` — restores the pinned plugins from `omp-plugins/`
+3. `setup-omp-memory-dream` — when `omp-extensions` is cloned on the machine,
+   ensures `omp-memory` + its skills directory are registered in `config.yml`,
+   initializes `~/workspace/agent-memory` (with `commit.gpgsign=false`), and
+   installs/loads the 04:00 dream + 13:00 catchup macOS LaunchAgents
+
+Provider credentials (`~/.secrets.fish`) and private context remain local to
+each Mac.
 
 `sync_omp_config` merges two portable files into `~/.omp/agent/` without
 clobbering machine-local entries (creating a timestamped backup on change):
@@ -40,6 +50,10 @@ clobbering machine-local entries (creating a timestamped backup on change):
   such as `symbolPreset: nerd`, `hideThinkingBlock`, `defaultThinkingLevel`,
   `memory.backend`, `dev.autoqaConsent`, and `statusLine`; machine-local
   `extensions`, `skills`, `modelRoles`, `task`, and `retry` are preserved)
+- `omp-config.personal.yml` -> merged into `~/.omp/agent/config.yml` on
+  personal Macs only (skipped on the Decade laptop) to default to cost-effective
+  OpenRouter open-weight models (`kimi-k3.1-pro` main + `deepseek-v4.1-flash`
+  for `smol`/`scout`/`sonic`)
 
 The shared lookup reads the OpenRouter API key from local `~/.secrets.fish`,
 even without an interactive shell (such as `/side` in cmux). Provision that
@@ -63,7 +77,9 @@ Private imports load globally on that machine, including when working on
 company notes outside a code checkout. This separates publication, not model
 access: it does not isolate profiles, sessions, or memory stores.
 
-Only the three reviewed guidance files are allowlisted under `home/.omp/`.
+Only reviewed guidance files and the portable extensions/runners
+(`cmux-dir-color.ts`, `00-omp-memory-runtime.ts`, `omp-memory-dream.sh`) are
+allowlisted under `home/.omp/`.
 Do not copy OMP configuration, credentials, sessions, generated memories, or
 company guidance into the repository or force-add ignored files. Keep new
 memories private; promote only reviewed, sanitized lessons into shared rules.

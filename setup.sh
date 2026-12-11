@@ -174,6 +174,9 @@ bash "${script_dir}/home/bin/sync_omp_config"
 ## Restore the shared plugin revisions without copying private plugin settings
 bash "${script_dir}/home/bin/sync_omp_plugins"
 
+## Ensure omp-memory nightly dream LaunchAgents and local store are configured
+bash "${script_dir}/home/bin/setup-omp-memory-dream"
+
 authinfo_file="${HOME}/.authinfo"
 if [ ! -f "${authinfo_file}" ]; then
     echo "Fetching authinfo from 1Password..."
