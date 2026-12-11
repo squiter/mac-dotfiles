@@ -1,0 +1,18 @@
+dev:
+  autoqaConsent: denied
+hideThinkingBlock: true
+symbolPreset: nerd
+memory:
+  backend: local
+defaultThinkingLevel: auto
+statusLine:
+  preset: custom
+  leftSegments:
+    - vim
+    - model
+    - mode
+    - status
+    - path
+    - git
+    - pr
+  showHookStatus: false

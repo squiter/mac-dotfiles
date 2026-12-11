@@ -7,30 +7,57 @@ BUN_BE_BUN=1 "${omp_bin}" -e '
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const [sharedPath, agentDir] = process.argv.slice(-2);
-const shared = Bun.YAML.parse(readFileSync(sharedPath, "utf8"));
-const modelsPath = join(agentDir, "models.yml");
-const original = existsSync(modelsPath) ? readFileSync(modelsPath, "utf8") : null;
-const config = original === null ? {} : Bun.YAML.parse(original);
-config.providers ??= {};
-for (const [provider, settings] of Object.entries(shared.providers)) {
-    config.providers[provider] = { ...config.providers[provider], ...settings };
+const [sharedModelsPath, sharedConfigPath, agentDir] = process.argv.slice(-3);
+
+function isPlainObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
 }
-const updated = Bun.YAML.stringify(config);
-if (updated !== original) {
+
+function deepMerge(target, source) {
+    const result = { ...target };
+    for (const [key, value] of Object.entries(source)) {
+        if (isPlainObject(value) && isPlainObject(result[key])) {
+            result[key] = deepMerge(result[key], value);
+        } else {
+            result[key] = value;
+        }
+    }
+    return result;
+}
+
+function writeAtomicWithBackup(filePath, original, updated, label) {
+    if (updated === original) return;
     mkdirSync(agentDir, { recursive: true });
     if (original !== null) {
-        const backup = `${modelsPath}.bak-${Date.now()}-${process.pid}`;
+        const backup = `${filePath}.bak-${Date.now()}-${process.pid}`;
         writeFileSync(backup, original, { mode: 0o600, flag: "wx" });
-        console.log(`Backed up OMP models to ${backup}`);
+        console.log(`Backed up ${label} to ${backup}`);
     }
-    const temporary = `${modelsPath}.tmp-${process.pid}`;
+    const temporary = `${filePath}.tmp-${process.pid}`;
     try {
         writeFileSync(temporary, updated, { mode: 0o600, flag: "wx" });
-        renameSync(temporary, modelsPath);
+        renameSync(temporary, filePath);
     } finally {
         rmSync(temporary, { force: true });
     }
 }
-console.log("Configured OMP credential lookup; machine-local model settings preserved.");
-' "${HOME}/dev/code/mac-dotfiles/omp-models.yml" "${HOME}/.omp/agent"
+
+const sharedModels = Bun.YAML.parse(readFileSync(sharedModelsPath, "utf8"));
+const modelsPath = join(agentDir, "models.yml");
+const originalModels = existsSync(modelsPath) ? readFileSync(modelsPath, "utf8") : null;
+const modelsConfig = originalModels === null ? {} : Bun.YAML.parse(originalModels);
+modelsConfig.providers ??= {};
+for (const [provider, settings] of Object.entries(sharedModels.providers)) {
+    modelsConfig.providers[provider] = { ...modelsConfig.providers[provider], ...settings };
+}
+writeAtomicWithBackup(modelsPath, originalModels, Bun.YAML.stringify(modelsConfig), "OMP models");
+
+const sharedConfig = Bun.YAML.parse(readFileSync(sharedConfigPath, "utf8"));
+const configPath = join(agentDir, "config.yml");
+const originalConfig = existsSync(configPath) ? readFileSync(configPath, "utf8") : null;
+const localConfig = originalConfig === null ? {} : (Bun.YAML.parse(originalConfig) ?? {});
+const mergedConfig = deepMerge(localConfig, sharedConfig);
+writeAtomicWithBackup(configPath, originalConfig, Bun.YAML.stringify(mergedConfig), "OMP config");
+
+console.log("Configured OMP settings and credential lookup; machine-local settings preserved.");
+' "${HOME}/dev/code/mac-dotfiles/omp-models.yml" "${HOME}/dev/code/mac-dotfiles/omp-config.yml" "${HOME}/.omp/agent"

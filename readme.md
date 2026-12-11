@@ -27,16 +27,19 @@ The Brewfile installs OMP through the
 [official Homebrew formula](https://omp.sh/docs/install), `can1357/tap/omp`.
 It is managed by `brew bundle`, including through `update-dotfiles`.
 
-Setup checks `omp --version`, applies `symbolPreset: nerd`, and restores the
-shared plugins. The preset uses the configured Nerd Font for full-height
-Powerline edges in both cmux and Ghostty. Provider credentials, model selection,
-and other private configuration still need to be configured on each new Mac.
+Setup checks `omp --version`, runs `sync_omp_config`, and restores the shared
+plugins. Provider credentials, model selection, and other private configuration
+still need to be configured on each new Mac.
 
-Setup runs `sync_omp_config` to merge the credential lookup in `omp-models.yml`
-into the local OMP models file. Existing routing, model overrides, and other
-providers are preserved; changes get a timestamped backup. The models file is
-not a Stow link, so work-only settings stay on the work Mac. Fresh Macs get no
-model or endpoint restriction.
+`sync_omp_config` merges two portable files into `~/.omp/agent/` without
+clobbering machine-local entries (creating a timestamped backup on change):
+
+- `omp-models.yml` -> `~/.omp/agent/models.yml` (OpenRouter credential lookup;
+  existing routing, model overrides, and other providers are preserved)
+- `omp-config.yml` -> `~/.omp/agent/config.yml` (portable UI/behavior defaults
+  such as `symbolPreset: nerd`, `hideThinkingBlock`, `defaultThinkingLevel`,
+  `memory.backend`, `dev.autoqaConsent`, and `statusLine`; machine-local
+  `extensions`, `skills`, `modelRoles`, `task`, and `retry` are preserved)
 
 The shared lookup reads the OpenRouter API key from local `~/.secrets.fish`,
 even without an interactive shell (such as `/side` in cmux). Provision that

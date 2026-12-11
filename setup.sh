@@ -167,12 +167,9 @@ stow --verbose --no-folding --target=$HOME home
 ## Install Neovim Tree-sitter parsers declared in home/.config/nvim/init.lua
 nvim --headless '+lua require("nvim-treesitter").install(vim.g.emacs_parity_ts_parsers):wait(300000)' +qa
 
-## OMP is installed by the Brewfile; preserve machine-local model settings
+## OMP is installed by the Brewfile; sync portable settings and preserve machine-local ones
 omp --version
 bash "${script_dir}/home/bin/sync_omp_config"
-
-## Use the installed Nerd Font for OMP's Powerline status bar
-omp config set symbolPreset nerd
 
 ## Restore the shared plugin revisions without copying private plugin settings
 bash "${script_dir}/home/bin/sync_omp_plugins"
