@@ -8,7 +8,8 @@
     "bindings": {
       "selectSurfaceByNumber": "cmd+opt+1",
       "splitRight": ["ctrl+x", "shift+\\"],
-      "splitDown": ["ctrl+x", "-"]
+      "splitDown": ["ctrl+x", "-"],
+      "equalizeSplits": ["ctrl+x", "b"]
     }
   },
   "actions": {
