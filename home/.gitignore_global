@@ -1,4 +1,5 @@
 .aider*
+.atlas/
 /.envrc
 /bls/
 /CLAUDE.local.md
