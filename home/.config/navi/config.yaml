@@ -18,7 +18,8 @@ finder:
 
 cheats:
   paths:
-    - ~/dev/code/cheats
+    - ~/dev/code/cheats/common
+    - ~/dev/code/cheats/macos
     - ~/dev/code/private-cheats
     - ~/.local/share/navi/cheats
 

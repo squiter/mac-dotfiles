@@ -40,7 +40,7 @@ function navi-new --description 'Create or open a .cheat file: navi-new [public|
         echo "Usage: navi-new [public|private] <path-without-ext>" >&2
         echo "Examples:" >&2
         echo "  navi-new private work         # ~/dev/code/private-cheats/work.cheat" >&2
-        echo "  navi-new public linux/git     # ~/dev/code/cheats/linux/git.cheat" >&2
+        echo "  navi-new public git           # ~/dev/code/cheats/common/git.cheat" >&2
         return 2
     end
 
@@ -54,7 +54,7 @@ function navi-new --description 'Create or open a .cheat file: navi-new [public|
     set -l base
     switch $scope
         case public pub
-            set base $HOME/dev/code/cheats
+            set base $HOME/dev/code/cheats/common
         case private priv
             set base $HOME/dev/code/private-cheats
         case '*'
