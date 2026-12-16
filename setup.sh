@@ -95,6 +95,15 @@ cd $code_dir/emacs-dotfiles
 stow --verbose --target=$HOME dotfiles
 cd -
 
+## Navi cheatsheet repositories
+for cheat_repo in cheats private-cheats; do
+    if [ ! -d "${code_dir}/${cheat_repo}" ]; then
+        git clone "git@github.com:squiter/${cheat_repo}.git" "${code_dir}/${cheat_repo}"
+    else
+        echo "Navi ${cheat_repo} already cloned..."
+    fi
+done
+
 echo "Checking 1Password CLI access"
 if ! op vault list >/dev/null 2>&1; then
     echo "Unable to access 1Password. Sign in to the 1Password app and enable its CLI integration."
