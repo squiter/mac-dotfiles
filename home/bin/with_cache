@@ -1,16 +1,25 @@
 #!/usr/bin/env bash
 
-function with_cache {
-    dir="$HOME/.cache/with_cache/"
-    cmd="${@}"
+set -euo pipefail
 
-    mkdir -p $dir
-    cache_file=$dir$(echo $cmd | sed -e s/\ /-/g)
-    if [[ ! -f $cache_file ]]
-    then
-        eval $cmd > $cache_file
+with_cache() {
+    local dir="$HOME/.cache/with_cache"
+    local key
+    key=$(printf '%s\0' "$@" | shasum -a 256 | awk '{print $1}')
+    local cache_file="$dir/$key"
+
+    mkdir -p "$dir"
+    if [[ ! -s "$cache_file" ]]; then
+        local tmp_file
+        tmp_file=$(mktemp "$dir/.tmp.XXXXXX")
+        if "$@" > "$tmp_file" && [[ -s "$tmp_file" ]]; then
+            mv "$tmp_file" "$cache_file"
+        else
+            rm -f "$tmp_file"
+            return 1
+        fi
     fi
-    cat $cache_file
+    cat "$cache_file"
 }
 
-with_cache $@
+with_cache "$@"
