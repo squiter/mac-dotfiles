@@ -1,0 +1,13 @@
+# Personal-only dependencies (installed by setup.sh and update-dotfiles when not on the Decade laptop)
+
+# Formulae
+brew "pgcli"
+
+# Cask Apps
+cask "beekeeper-studio"
+cask "betterzip"
+cask "iina"
+cask "intellij-idea"
+cask "latest"
+cask "notunes"
+cask "obs"

@@ -44,6 +44,14 @@ update_homebrew () {
 
     brew update
     brew bundle --file="${dotfiles_dir}/Brewfile"
+
+    # The Decade laptop is identified by its home directory
+    # (same rule used by setup.sh, home/.gitconfig, and home/bin/sync_omp_config)
+    if [[ "${HOME}" == "/Users/brunno.santos" ]]; then
+        brew bundle --file="${dotfiles_dir}/custom/decade/Brewfile"
+    else
+        brew bundle --file="${dotfiles_dir}/custom/personal/Brewfile"
+    fi
 }
 
 update_stow_links () {

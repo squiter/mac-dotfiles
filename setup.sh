@@ -38,7 +38,10 @@ brew bundle --file="${script_dir}/Brewfile"
 
 if is_decade_machine; then
     echo "==> Decade machine detected, installing Decade dependencies..."
-    brew bundle --file=custom/decade/Brewfile
+    brew bundle --file="${script_dir}/custom/decade/Brewfile"
+else
+    echo "==> Personal machine detected, installing personal dependencies..."
+    brew bundle --file="${script_dir}/custom/personal/Brewfile"
 fi
 
 # Adding borders to windows
