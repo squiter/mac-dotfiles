@@ -22,7 +22,7 @@ keybind = global:super+`=toggle_quick_terminal
 # Splits
 keybind = ctrl+x>shift+\=new_split:right
 keybind = ctrl+x>-=new_split:down
-keybind = ctrl+x>b=equalize_splits
+keybind = ctrl+x>shift+==equalize_splits
 keybind = ctrl+shift+;=resize_split:left,25
 keybind = ctrl+shift+j=resize_split:right,25
 keybind = ctrl+shift+k=resize_split:down,25
