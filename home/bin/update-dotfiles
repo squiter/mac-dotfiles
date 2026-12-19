@@ -44,6 +44,7 @@ update_homebrew () {
 
     brew update
     brew bundle --file="${dotfiles_dir}/Brewfile"
+    bash "${dotfiles_dir}/home/bin/install-cmux-classic"
 
     # The Decade laptop is identified by its home directory
     # (same rule used by setup.sh, home/.gitconfig, and home/bin/sync_omp_config)

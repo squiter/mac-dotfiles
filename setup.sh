@@ -35,6 +35,7 @@ fi
 
 # Installing all dependencies from Brewfile
 brew bundle --file="${script_dir}/Brewfile"
+bash "${script_dir}/home/bin/install-cmux-classic"
 
 if is_decade_machine; then
     echo "==> Decade machine detected, installing Decade dependencies..."

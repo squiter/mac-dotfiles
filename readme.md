@@ -8,9 +8,17 @@ Just clone this repo, move yourself to it and run:
 
 ## cmux
 
-The Brewfile installs cmux. Setup uses Stow to link
-`home/.config/cmux/cmux.json` to `~/.config/cmux/cmux.json`.
-Edit this file to keep cmux shortcuts in Git, then run `cmux reload-config`.
+Setup and `update-dotfiles homebrew` install **cmux Classic 0.65.2.2**
+through `home/bin/install-cmux-classic`. The installer verifies the official
+release checksum and signature, preserves the old app in a rollback copy,
+and turns off automatic cmux updates. cmux is intentionally outside the Brewfile
+so Homebrew Bundle cannot move it to 2.x. To change the pin, update the release tag,
+bundle version/build, and both architecture checksums together.
+macOS displays this release as **0.65.2 (113)**.
+
+Setup uses Stow to link `home/.config/cmux/cmux.json` to
+`~/.config/cmux/cmux.json`. Edit it to keep shortcuts in Git, then run
+`cmux reload-config`.
 
 | Shortcut | Action |
 | --- | --- |
