@@ -68,6 +68,19 @@ even without an interactive shell (such as `/side` in cmux). Provision that
 private file on each Mac with `OPENROUTER_API_KEY`; its contents are never
 stored in this repository. Run `sync_omp_config` after changing `omp-models.yml`.
 
+### NAS MCPs (per-Mac opt-in)
+
+On a Mac that should have the read-only Portainer and UGOS tools, create
+`~/.omp/agent/nas-mcp.local.json` with `{"portainerUrl":"https://portainer.example.net"}`
+using the real Portainer HTTPS origin. Keep this file local. `update-dotfiles omp`
+installs the pinned packages and updates only the `portainer` and `ugos` MCP
+entries; Macs without the file skip the NAS setup.
+
+Keep `PORTAINER_API_KEY` in `~/.secrets.fish`. For UGOS, sign in with
+`~/.local/share/omp-nas-mcp/ugos/unc auth web` using a NAS endpoint with valid
+HTTPS. Then run `/mcp reload` in OMP. To opt out on a previously configured Mac,
+disable both servers with `/mcp disable <name>` and remove the opt-in file.
+
 ### Shared guidance and private context
 
 Stow installs `home/.omp/agent/AGENTS.md` and its two portable imports:

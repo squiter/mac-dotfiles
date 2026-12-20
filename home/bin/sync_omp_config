@@ -19,7 +19,7 @@ BUN_BE_BUN=1 "${omp_bin}" -e '
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const [sharedModelsPath, sharedConfigPath, personalConfigPath, agentDir] = process.argv.slice(-4);
+const [sharedModelsPath, sharedConfigPath, personalConfigPath, agentDir, nasInstallerPath] = process.argv.slice(-5);
 
 function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -78,9 +78,56 @@ if (personalConfigPath && existsSync(personalConfigPath)) {
 }
 writeAtomicWithBackup(configPath, originalConfig, Bun.YAML.stringify(mergedConfig), "OMP config");
 
+const nasOptInPath = join(agentDir, "nas-mcp.local.json");
+if (existsSync(nasOptInPath)) {
+    const { portainerUrl } = JSON.parse(readFileSync(nasOptInPath, "utf8"));
+    const endpoint = typeof portainerUrl === "string" && URL.canParse(portainerUrl) ? new URL(portainerUrl) : null;
+    if (!endpoint || endpoint.protocol !== "https:" || endpoint.username || endpoint.password ||
+        endpoint.pathname !== "/" || endpoint.search || endpoint.hash) {
+        throw new Error("nas-mcp.local.json: portainerUrl must be an HTTPS origin without credentials");
+    }
+
+    const mcpPath = join(agentDir, "mcp.json");
+    const originalMcp = existsSync(mcpPath) ? readFileSync(mcpPath, "utf8") : null;
+    const mcp = originalMcp === null ? {} : JSON.parse(originalMcp);
+    mcp.$schema ??= "https://raw.githubusercontent.com/can1357/oh-my-pi/main/packages/coding-agent/src/config/mcp-schema.json";
+    const servers = mcp.mcpServers ??= {};
+    const installed = Bun.spawnSync(["bash", nasInstallerPath], { cwd: process.env.HOME, stderr: "inherit" });
+    if (!installed.success) throw new Error("NAS MCP installation failed");
+    const nodeBin = installed.stdout.toString().trim();
+    const nasRoot = "${HOME}/.local/share/omp-nas-mcp";
+    const localStdio = { type: "stdio", cwd: "${HOME}" };
+
+    servers.portainer = {
+        ...localStdio,
+        command: `${nasRoot}/portainer/bin/mcp-portainer`,
+        enabled: servers.portainer?.enabled,
+        env: {
+            PORTAINER_URL: endpoint.origin,
+            PORTAINER_API_KEY: "!fish --no-config -c \x27if test -r ~/.secrets.fish; source ~/.secrets.fish >/dev/null; end; test -n \"$PORTAINER_API_KEY\"; and printf %s \"$PORTAINER_API_KEY\"\x27",
+            PORTAINER_PROFILES: "BASE,DOCKER",
+            PORTAINER_READ_ONLY: "1",
+            PORTAINER_NO_PROXY: "1",
+        },
+    };
+    servers.ugos = {
+        ...localStdio,
+        command: nodeBin,
+        args: [`${nasRoot}/ugos/node_modules/ugreen-nas-mcp/dist/index.js`],
+        enabled: servers.ugos?.enabled,
+        env: {
+            UGREEN_MCP_UNC_BIN: `${nasRoot}/ugos/unc`,
+            UGREEN_MCP_ACCESS: "read",
+            UGREEN_MCP_TOOLSETS: "storage,taskmgr,docker",
+        },
+    };
+    writeAtomicWithBackup(mcpPath, originalMcp, JSON.stringify(mcp, null, 2) + "\n", "OMP MCP config");
+}
+
 if (changed) {
     console.log("Configured OMP settings and credential lookup; machine-local settings preserved.");
 } else {
     console.log("OMP config already up to date.");
 }
-' "${dotfiles_dir}/omp-models.yml" "${dotfiles_dir}/omp-config.yml" "${personal_config_path}" "${HOME}/.omp/agent"
+' "${dotfiles_dir}/omp-models.yml" "${dotfiles_dir}/omp-config.yml" "${personal_config_path}" \
+    "${HOME}/.omp/agent" "${dotfiles_dir}/home/bin/install-omp-nas-mcp"

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Called by sync_omp_config only after validating the local NAS MCP opt-in.
+set -euo pipefail
+
+root="${HOME}/.local/share/omp-nas-mcp"
+portainer_version=2.45.5
+ugos_version=0.2.0
+unc_version=0.1.111
+node_version=22.2.0
+
+case "$(uname -s)/$(uname -m)" in
+    Darwin/arm64) arch=arm64; checksum=7106ac733e332e69c9886587a59f6622a6ebadeaa31e32eeca2380f751542744 ;;
+    Darwin/x86_64) arch=amd64; checksum=3d10a518399a3f4b738af2dd31564a7bf988c096eb880422e37d0aa746444806 ;;
+    *) echo 'NAS MCPs: unsupported platform' >&2; exit 1 ;;
+esac
+
+umask 077
+mkdir -p "$root/ugos"
+
+mise_bin="$(command -v mise)"
+if ! node_dir="$("$mise_bin" where "node@$node_version" 2>/dev/null)"; then
+    "$mise_bin" install "node@$node_version" >&2
+    node_dir="$("$mise_bin" where "node@$node_version")"
+fi
+node_bin="$node_dir/bin/node"
+
+portainer_dir="$root/portainer"
+python="$portainer_dir/bin/python"
+if [[ ! -x "$portainer_dir/bin/mcp-portainer" ]] || ! "$python" -c \
+    'from importlib.metadata import version; import sys; sys.exit(version("mcp-portainer") != sys.argv[1])' \
+    "$portainer_version" 2>/dev/null; then
+    if ! uv_bin="$(command -v uv)"; then
+        "$mise_bin" install uv@0.8.13 >&2
+        uv_bin="$("$mise_bin" exec uv@0.8.13 -- which uv)"
+    fi
+    if [[ ! -x "$python" ]]; then
+        "$uv_bin" venv --no-project --allow-existing --python '>=3.11' "$portainer_dir" >&2
+    fi
+    "$uv_bin" pip install --python "$python" "mcp-portainer==$portainer_version" >&2
+fi
+
+ugos_package="$root/ugos/node_modules/ugreen-nas-mcp"
+if [[ ! -f "$ugos_package/dist/index.js" ]] || ! "$node_bin" -e \
+    'process.exit(require(process.argv[1]).version === process.argv[2] ? 0 : 1)' \
+    "$ugos_package/package.json" "$ugos_version" 2>/dev/null; then
+    PATH="$node_dir/bin:$PATH" "$node_dir/bin/npm" install --prefix "$root/ugos" \
+        --save-exact --ignore-scripts --no-audit --no-fund "ugreen-nas-mcp@$ugos_version" >&2
+fi
+
+unc="$root/ugos/unc"
+if [[ ! -x "$unc" ]] || ! "$unc" version | jq -e --arg version "$unc_version" '.version == $version' >/dev/null; then
+    asset="unc-v${unc_version}-darwin-${arch}"
+    work="$(mktemp -d "$root/ugos/.unc.XXXXXXXX")"
+    trap 'rm -rf -- "$work"' EXIT
+    curl -fsSL --retry 2 --max-time 60 "https://cli.ugnas.com/nas-cli/v${unc_version}/${asset}.tar.gz" -o "$work/$asset.tar.gz"
+    (cd "$work" && printf '%s  %s\n' "$checksum" "$asset.tar.gz" | shasum -a 256 -c -) >&2
+    tar -xOzf "$work/$asset.tar.gz" "$asset/unc" > "$work/unc"
+    chmod 700 "$work/unc"
+    mv -f "$work/unc" "$unc"
+fi
+
+printf '%s\n' "$node_bin"
