@@ -11,13 +11,31 @@ font-style-italic="Light Italic"
 font-size=15
 
 macos-option-as-alt = true
-macos-titlebar-style = hidden
+# Hidden titlebars disable native tabs on macOS.
+macos-titlebar-style = tabs
 
 link-url = true
 
 scrollback-limit = 4294967295
 
 keybind = global:super+`=toggle_quick_terminal
+
+# cmux workspaces and in-pane tabs share Ghostty's single tab bar.
+keybind = ctrl+x>n=new_tab
+keybind = ctrl+x>t=new_tab
+keybind = ctrl+x>k=close_tab:this
+keybind = ctrl+x>ctrl+r=prompt_tab_title
+keybind = ctrl+x>arrow_left=previous_tab
+keybind = ctrl+x>arrow_right=next_tab
+keybind = super+alt+1=goto_tab:1
+keybind = super+alt+2=goto_tab:2
+keybind = super+alt+3=goto_tab:3
+keybind = super+alt+4=goto_tab:4
+keybind = super+alt+5=goto_tab:5
+keybind = super+alt+6=goto_tab:6
+keybind = super+alt+7=goto_tab:7
+keybind = super+alt+8=goto_tab:8
+keybind = super+alt+9=goto_tab:9
 
 # Splits
 keybind = ctrl+x>shift+\=new_split:right
@@ -29,7 +47,11 @@ keybind = ctrl+shift+k=resize_split:down,25
 keybind = ctrl+shift+l=resize_split:up,25
 keybind = alt+o=goto_split:next
 keybind = alt+shift+o=goto_split:previous
+keybind = alt+1=toggle_split_zoom
+keybind = alt+0=close_surface
 
+# Commands
+keybind = alt+x=toggle_command_palette
 keybind = ctrl+x>r=reload_config
 
 # To simulate a search
