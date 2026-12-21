@@ -1,6 +1,6 @@
 // Automatically colors Herdr spaces by their active directory using the exact
-// same Shades of Purple buckets + POSIX cksum CRC-32 as cmux-auto-color.fish
-// and cmux-dir-color.ts (OMP).
+// same Shades of Purple buckets + POSIX cksum CRC-32 as dir-color.fish
+// and dir-color.ts (OMP).
 
 import { View, div } from "gpui-kit";
 import { spaces, panes, home, shared, setShared, checking } from "herdr";
@@ -81,8 +81,22 @@ function hashPick(key, palette) {
   return palette[posixCksum(key) % palette.length];
 }
 
+function canonicalProjectPath(dir, userHome) {
+  const wtRoot = `${userHome}/dev/worktrees/`;
+  if (!dir.startsWith(wtRoot)) return dir;
+  const parts = dir.slice(wtRoot.length).split("/").filter(Boolean);
+  if (parts.length >= 2) {
+    const [bucket, repo] = parts;
+    if (bucket === "decade" || bucket === "code") {
+      return `${userHome}/dev/${bucket}/${repo}`;
+    }
+    return `${userHome}/dev/worktrees/${bucket}/${repo}`;
+  }
+  return dir;
+}
+
 function resolveDirColor(dir, userHome) {
-  const normalized = (dir || "").replace(/\/+$/, "") || "/";
+  const normalized = canonicalProjectPath((dir || "").replace(/\/+$/, "") || "/", userHome);
 
   // 1. PKM vault -> signature Shades of Purple violet
   const pkm = `${userHome}/Documents/PKM`;

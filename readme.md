@@ -99,7 +99,7 @@ company notes outside a code checkout. This separates publication, not model
 access: it does not isolate profiles, sessions, or memory stores.
 
 Only reviewed guidance files and the portable extensions/runners
-(`cmux-dir-color.ts`, `00-omp-memory-runtime.ts`, `omp-memory-dream.sh`) are
+(`dir-color.ts`, `00-omp-memory-runtime.ts`, `omp-memory-dream.sh`) are
 allowlisted under `home/.omp/`.
 Do not copy OMP configuration, credentials, sessions, generated memories, or
 company guidance into the repository or force-add ignored files. Keep new

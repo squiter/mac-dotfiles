@@ -18,7 +18,7 @@
 !/home/.omp/agent/guidance/obsidian.md
 !/home/.omp/agent/extensions/
 /home/.omp/agent/extensions/*
-!/home/.omp/agent/extensions/cmux-dir-color.ts
+!/home/.omp/agent/extensions/dir-color.ts
 !/home/.omp/agent/extensions/00-omp-memory-runtime.ts
 !/home/.omp/agent/skills/
 /home/.omp/agent/skills/*

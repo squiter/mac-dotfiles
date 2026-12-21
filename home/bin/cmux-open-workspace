@@ -96,7 +96,7 @@ list_candidates() {
     emit_dir "${OPEN_DIRS[$i]}"
   done
 
-  # 2. Known project roots (matching projectile-project-search-path + cmux-auto-color)
+  # 2. Known project roots (matching projectile-project-search-path + dir-color)
   if [[ -d "$HOME/Documents/PKM" ]]; then
     emit_dir "$HOME/Documents/PKM"
   fi

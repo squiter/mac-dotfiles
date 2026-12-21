@@ -1,6 +1,6 @@
-// Displays a colored dot in the OMP status line matching cmux-auto-color.fish.
-// Uses the same Shades of Purple bucket palettes and POSIX cksum CRC-32 so the
-// dot in OMP, the dot in Fish PS1, and the cmux workspace color always match.
+// Displays a colored dot in the OMP status line matching dir-color.fish and
+// Herdr's space-auto-color mod. Uses the same Shades of Purple bucket palettes
+// and POSIX cksum CRC-32 so the dot in OMP, Fish PS1, Herdr, and cmux match.
 
 import * as os from "node:os";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
@@ -58,8 +58,22 @@ function hashPick(key: string, palette: readonly string[]): string {
   return palette[posixCksum(key) % palette.length];
 }
 
+function canonicalProjectPath(dir: string, home: string): string {
+  const wtRoot = `${home}/dev/worktrees/`;
+  if (!dir.startsWith(wtRoot)) return dir;
+  const parts = dir.slice(wtRoot.length).split("/").filter(Boolean);
+  if (parts.length >= 2) {
+    const [bucket, repo] = parts;
+    if (bucket === "decade" || bucket === "code") {
+      return `${home}/dev/${bucket}/${repo}`;
+    }
+    return `${home}/dev/worktrees/${bucket}/${repo}`;
+  }
+  return dir;
+}
+
 export function resolveDirColor(dir: string, home = os.homedir()): string {
-  const normalized = dir.replace(/\/+$/, "") || "/";
+  const normalized = canonicalProjectPath(dir.replace(/\/+$/, "") || "/", home);
 
   // 1. PKM vault -> signature Shades of Purple violet
   const pkm = `${home}/Documents/PKM`;
@@ -105,11 +119,11 @@ function hexToDot(hex: string): string {
 function applyStatus(ctx: ExtensionContext): void {
   if (!ctx.hasUI || ctx.agent.kind !== "main") return;
   const color = resolveDirColor(ctx.cwd || process.cwd());
-  ctx.ui.setStatus("0-cmux-dir", hexToDot(color));
+  ctx.ui.setStatus("0-dir-color", hexToDot(color));
 }
 
-export default function cmuxDirColorExtension(pi: ExtensionAPI): void {
-  pi.setLabel("cmux Dir Color");
+export default function dirColorExtension(pi: ExtensionAPI): void {
+  pi.setLabel("Dir Color");
   pi.on("session_start", (_event, ctx) => applyStatus(ctx));
   pi.on("session_switch", (_event, ctx) => applyStatus(ctx));
   pi.on("agent_view_changed", (_event, ctx) => applyStatus(ctx));
