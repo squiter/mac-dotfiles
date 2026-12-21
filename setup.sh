@@ -170,7 +170,8 @@ fi
 cd $code_dir/mac-dotfiles
 while IFS= read -r -d '' file; do
     target="${HOME}/${file#home/}"
-    if [[ -e "$target" && ! -L "$target" ]]; then
+    # A symlinked parent directory can make the target the repo file itself.
+    if [[ -e "$target" && ! -L "$target" && ! "$file" -ef "$target" ]]; then
         echo "Backing up existing ${target} to ${target}.bak"
         mv "$target" "${target}.bak"
     fi
