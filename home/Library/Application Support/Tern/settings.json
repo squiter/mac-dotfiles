@@ -1,25 +1,28 @@
 {
   "theme": "Dark",
   "theme_dark": "shades-of-purple",
-  "tabs": "Vertical",
-  "material": "Clear",
-  "opacity": 80,
-  "blur": 50,
-  "font_family": "IosevkaTerm Nerd Font Mono",
   "font_size": 15,
+  "font_family": "IosevkaTerm Nerd Font Mono",
   "font_weight": 300,
   "padding_x": 15,
   "padding_y": 15,
-  "option_as_alt": "both",
+  "tabs": "Vertical",
+  "opacity": 80,
+  "blur": 50,
   "native_prompt": false,
   "update_tools": false,
-  "quick_hotkey": "cmd+`",
-  "widgets": [
-    { "kind": "shades-workspace/dir-color" },
-    { "kind": "cwd" },
-    { "kind": "branch" }
-  ],
   "keybinds": {
+    "alt+0": "close_pane",
+    "alt+1": "zoom",
+    "alt+o": "next_pane",
+    "alt+s>g": "search_project",
+    "alt+s>r": "search_folder",
+    "alt+shift+o": "previous_pane",
+    "alt+w": [
+      "edit.copy",
+      "copy"
+    ],
+    "alt+x": "palette",
     "cmd+alt+1": "goto_tab:1",
     "cmd+alt+2": "goto_tab:2",
     "cmd+alt+3": "goto_tab:3",
@@ -29,47 +32,52 @@
     "cmd+alt+7": "goto_tab:7",
     "cmd+alt+8": "goto_tab:8",
     "cmd+alt+9": "goto_tab:9",
-
-    "ctrl+x>b": "switch_session",
-    "ctrl+x>ctrl+f": "plugin.shades-workspace.project-picker",
-    "ctrl+x>ctrl+b": "toggle_sidebar",
-    "ctrl+x>n": "new_session",
-    "ctrl+x>t": "new_tab",
-    "ctrl+x>k": "close_session",
-    "ctrl+x>ctrl+r": "rename_session",
-    "ctrl+x>left": "previous_tab_across_sessions",
-    "ctrl+x>right": "next_tab_across_sessions",
-    "ctrl+x>tab": "show_previous_tab",
-
-    "ctrl+x>shift+\\": "split_right",
-    "ctrl+x>|": "split_right",
-    "ctrl+x>-": "split_down",
-    "ctrl+x>shift+=": "equalize",
-    "ctrl+x>+": "equalize",
+    "cmd+shift+c": "plugin.shades-workspace.copy-url",
     "ctrl+shift+;": "resize_split:left",
     "ctrl+shift+j": "resize_split:right",
     "ctrl+shift+k": "resize_split:down",
     "ctrl+shift+l": "resize_split:up",
-    "alt+o": "next_pane",
-    "alt+shift+o": "previous_pane",
-    "alt+1": "zoom",
-    "alt+0": "close_pane",
-
-    "alt+x": "palette",
-    "ctrl+x>g": "new_git_block",
-    "ctrl+x>f": "files",
-    "ctrl+x>shift+/": "show_commands",
+    "ctrl+x>+": "equalize",
+    "ctrl+x>-": "split_down",
     "ctrl+x>?": "show_commands",
-    "ctrl+x>u": "peek_next_waiting",
+    "ctrl+x>b": "switch_session",
+    "ctrl+x>ctrl+b": "toggle_sidebar",
+    "ctrl+x>ctrl+f": "plugin.shades-workspace.project-picker",
+    "ctrl+x>ctrl+r": "rename_session",
+    "ctrl+x>f": "files",
+    "ctrl+x>g": "new_git_block",
     "ctrl+x>i": "inbox",
+    "ctrl+x>k": "close_session",
+    "ctrl+x>left": "previous_tab_across_sessions",
+    "ctrl+x>n": "new_session",
     "ctrl+x>o": "text:\\x18o",
     "ctrl+x>r": "reload_config",
-    "alt+s>r": "search_folder",
-    "alt+s>g": "search_project",
-
-    "alt+w": ["edit.copy", "copy"],
-    "ctrl+y": ["edit.paste", "paste"],
-    "cmd+shift+c": "plugin.shades-workspace.copy-url",
+    "ctrl+x>right": "next_tab_across_sessions",
+    "ctrl+x>shift+/": "show_commands",
+    "ctrl+x>shift+=": "equalize",
+    "ctrl+x>shift+\\": "split_right",
+    "ctrl+x>t": "new_tab",
+    "ctrl+x>tab": "show_previous_tab",
+    "ctrl+x>u": "peek_next_waiting",
+    "ctrl+x>|": "split_right",
+    "ctrl+y": [
+      "edit.paste",
+      "paste"
+    ],
     "shift+enter": "text:\\n"
-  }
+  },
+  "option_as_alt": "both",
+  "quick_hotkey": "cmd+`",
+  "material": "Clear",
+  "widgets": [
+    {
+      "kind": "shades-workspace/dir-color"
+    },
+    {
+      "kind": "cwd"
+    },
+    {
+      "kind": "branch"
+    }
+  ]
 }

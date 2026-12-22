@@ -99,6 +99,7 @@ scan_dir "${HOME}/.omp" 4
 scan_dir "${HOME}/dev" 2
 scan_dir "${HOME}/Library/Application Support/Cursor/User" 1
 scan_dir "${HOME}/Library/Application Support/com.mitchellh.ghostty" 1
+scan_dir "${HOME}/Library/Application Support/Tern" 4
 
 # Remove obsolete setup.sh artifacts
 iterm_colors_file="${HOME}/.config/iterm2/shades-of-purple.itermcolors"

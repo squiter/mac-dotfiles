@@ -35,6 +35,7 @@ fi
 
 # Installing all dependencies from Brewfile
 brew bundle --file="${script_dir}/Brewfile"
+bash "${script_dir}/home/bin/install-tern"
 bash "${script_dir}/home/bin/install-amphetamine-power-protect"
 
 if is_decade_machine; then
