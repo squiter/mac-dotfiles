@@ -71,6 +71,7 @@
     "cmd-alt-9": "tab.select:9",
 
     "ctrl-x b": "mod.open:picker",
+    "ctrl-x ctrl-f": "mod.open:project-picker",
     "ctrl-x ctrl-b": "layout.toggle:sidebar",
     "ctrl-x n": "space.new",
     "ctrl-x t": "tab.new",
