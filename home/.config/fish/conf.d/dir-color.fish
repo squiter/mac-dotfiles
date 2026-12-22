@@ -1,5 +1,4 @@
-# Auto-color prompt indicator (and cmux workspace when running inside cmux)
-# by directory bucket + project segment.
+# Auto-color prompt indicator by directory bucket + project segment.
 # Palette is derived from the Shades of Purple theme (Ghostty + Herdr + Neovim).
 #
 # Buckets:
@@ -95,14 +94,6 @@ function __dir_color_resolve --argument-names dir
     printf 'other\t%s\t%s\n' "$key" "$color"
 end
 
-function __dir_color_cmux_bin
-    if set -q CMUX_BUNDLED_CLI_PATH; and test -x "$CMUX_BUNDLED_CLI_PATH"
-        printf '%s\n' "$CMUX_BUNDLED_CLI_PATH"
-        return 0
-    end
-    command -s cmux
-end
-
 function __dir_color_to_fish_hex --argument-names color
     if string match -qr '^#[0-9A-Fa-f]{6}$' -- "$color"
         string sub -s 2 -- "$color"
@@ -144,15 +135,6 @@ end
 
 function __dir_color_apply --argument-names color
     __dir_color_set_prompt_hint "$color"
-    # Also sync cmux sidebar color when running inside cmux
-    set -q CMUX_WORKSPACE_ID; and test -n "$CMUX_WORKSPACE_ID"; or return 0
-    set -l cli (__dir_color_cmux_bin); or return 0
-    if test "$color" = clear
-        "$cli" workspace-action --workspace "$CMUX_WORKSPACE_ID" --action clear-color >/dev/null 2>&1 &
-    else
-        "$cli" workspace-action --workspace "$CMUX_WORKSPACE_ID" --action set-color --color "$color" >/dev/null 2>&1 &
-    end
-    disown 2>/dev/null
 end
 
 function __dir_color_update --on-variable PWD

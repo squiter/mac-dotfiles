@@ -20,7 +20,7 @@ scrollback-limit = 4294967295
 
 keybind = global:super+`=toggle_quick_terminal
 
-# cmux workspaces and in-pane tabs share Ghostty's single tab bar.
+# Tabs
 keybind = ctrl+x>n=new_tab
 keybind = ctrl+x>t=new_tab
 keybind = ctrl+x>k=close_tab:this

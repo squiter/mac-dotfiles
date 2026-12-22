@@ -1,6 +1,6 @@
 // Displays a colored dot in the OMP status line matching dir-color.fish and
 // Herdr's space-auto-color mod. Uses the same Shades of Purple bucket palettes
-// and POSIX cksum CRC-32 so the dot in OMP, Fish PS1, Herdr, and cmux match.
+// and POSIX cksum CRC-32 so the dot in OMP, Fish PS1, and Herdr match.
 
 import * as os from "node:os";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";

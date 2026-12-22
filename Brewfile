@@ -79,7 +79,6 @@ brew "wakatime-cli"
 cask "1password-cli"
 cask "appcleaner"
 cask "bitwarden"
-# cmux Classic is installed by install-cmux-classic (pinned release).
 cask "easydict"
 cask "font-fira-code"
 cask "font-hack-nerd-font"

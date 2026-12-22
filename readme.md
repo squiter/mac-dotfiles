@@ -6,29 +6,6 @@ Just clone this repo, move yourself to it and run:
 ./setup.sh
 ```
 
-## cmux
-
-Setup and `update-dotfiles homebrew` install **cmux Classic 0.65.2.2**
-through `home/bin/install-cmux-classic`. The installer verifies the official
-release checksum and signature, preserves the old app in a rollback copy,
-and turns off automatic cmux updates. cmux is intentionally outside the Brewfile
-so Homebrew Bundle cannot move it to 2.x. To change the pin, update the release tag,
-bundle version/build, and both architecture checksums together.
-macOS displays this release as **0.65.2 (113)**.
-
-Setup uses Stow to link `home/.config/cmux/cmux.json` to
-`~/.config/cmux/cmux.json`. Edit it to keep shortcuts in Git, then run
-`cmux reload-config`.
-
-| Shortcut | Action |
-| --- | --- |
-| Ctrl+X, then Shift+Backslash | Split right |
-| Ctrl+X, then - | Split down |
-| Ctrl+X, then O | Run `cd $(all_projects \| fzf)` in the current terminal |
-
-The project picker uses the existing `all_projects` shell alias and `fzf`.
-It sends the command to whichever program is running in the terminal.
-
 ## OMP
 
 The Brewfile installs OMP through the
@@ -64,7 +41,7 @@ clobbering machine-local entries (creating a timestamped backup on change):
   for `smol`/`scout`/`sonic`)
 
 The shared lookup reads the OpenRouter API key from local `~/.secrets.fish`,
-even without an interactive shell (such as `/side` in cmux). Provision that
+even without an interactive shell. Provision that
 private file on each Mac with `OPENROUTER_API_KEY`; its contents are never
 stored in this repository. Run `sync_omp_config` after changing `omp-models.yml`.
 
