@@ -259,34 +259,30 @@ tern.chrome.widget("dir-color", {
 	end,
 })
 
--- Helper: find existing session whose tabs include a normalized directory
-local function open_sessions_by_dir(cx: any): { [string]: { id: number, name: string } }
-	local sessions_by_id: { [number]: string } = {}
-	for _, s in cx.sessions:list() do
-		sessions_by_id[s.id] = s.name
-	end
-	local by_dir: { [string]: { id: number, name: string } } = {}
+-- Helper: collect open sessions with their primary directory
+local function list_open_sessions(cx: any): { { id: number, name: string, dir: string, current: boolean } }
+	local dir_by_session: { [number]: string } = {}
 	for _, tab in cx.session:tabs() do
-		if tab.cwd and tab.cwd ~= "" and tab.session then
-			local dir = normalize_path(tab.cwd, HOME)
-			if not by_dir[dir] then
-				by_dir[dir] = {
-					id = tab.session,
-					name = sessions_by_id[tab.session] or basename(dir),
-				}
-			end
+		if tab.cwd and tab.cwd ~= "" and tab.session and not dir_by_session[tab.session] then
+			dir_by_session[tab.session] = normalize_path(tab.cwd, HOME)
 		end
 	end
-	return by_dir
+	local sessions: { { id: number, name: string, dir: string, current: boolean } } = {}
+	for _, s in cx.sessions:list() do
+		local dir = dir_by_session[s.id]
+		if dir then
+			table.insert(sessions, {
+				id = s.id,
+				name = s.name,
+				dir = dir,
+				current = not not s.current,
+			})
+		end
+	end
+	return sessions
 end
 
-local function activate_project(cx: any, dir: string, force_new: boolean)
-	local open_map = open_sessions_by_dir(cx)
-	local existing = open_map[dir]
-	if not force_new and existing then
-		cx.sessions:switch(existing.id)
-		return
-	end
+local function create_project_session(cx: any, dir: string)
 	local name = basename(dir)
 	local created = cx.sessions:create({ name = name, cwd = dir })
 	if created and created.id then
@@ -333,42 +329,52 @@ local function collect_project_dirs(): { string }
 end
 
 local function open_project_picker(cx: any, force_new: boolean)
-	local open_map = open_sessions_by_dir(cx)
-	local current_session = cx.sessions:current()
-	local current_id = if current_session then current_session.id else nil
+	local open_sessions = list_open_sessions(cx)
+	local open_count_by_dir: { [string]: number } = {}
+	for _, info in open_sessions do
+		open_count_by_dir[info.dir] = (open_count_by_dir[info.dir] or 0) + 1
+	end
 
 	local items: { any } = {}
-	local seen: { [string]: boolean } = {}
 
-	-- 1. Open sessions first
-	for dir, info in open_map do
-		seen[dir] = true
+	-- 1. Known project directories (always listed so you can open another session in the same project)
+	for _, dir in collect_project_dirs() do
 		local bucket, _, _, _ = resolve_dir_info(dir, HOME)
+		local group_name = if bucket == "pkm"
+			then "Vault"
+			elseif bucket == "decade" then "Decade"
+			else "Code"
+		local count = open_count_by_dir[dir] or 0
+		local detail = display_path(dir, HOME)
+		if count > 0 then
+			detail = string.format("%s · %d open", detail, count)
+		end
 		table.insert(items, {
-			label = info.name,
-			detail = display_path(dir, HOME) .. " · " .. bucket,
-			group = "Open Sessions",
-			icon = "terminal",
-			current = (info.id == current_id),
+			label = basename(dir),
+			detail = detail,
+			group = group_name,
+			icon = "folder",
 			dir = dir,
 		})
 	end
 
-	-- 2. Known project directories
-	for _, dir in collect_project_dirs() do
-		if not seen[dir] then
-			seen[dir] = true
-			local bucket, _, _, _ = resolve_dir_info(dir, HOME)
-			local group_name = if bucket == "pkm"
-				then "Vault"
-				elseif bucket == "decade" then "Decade"
-				else "Code"
+	-- 2. Open sessions (switch directly to an existing session)
+	if not force_new then
+		for _, info in open_sessions do
+			local bucket, _, _, _ = resolve_dir_info(info.dir, HOME)
+			local label = info.name
+			local base = basename(info.dir)
+			if string.lower(label) ~= string.lower(base) then
+				label = label .. " (" .. base .. ")"
+			end
 			table.insert(items, {
-				label = basename(dir),
-				detail = display_path(dir, HOME),
-				group = group_name,
-				icon = "folder",
-				dir = dir,
+				label = label,
+				detail = display_path(info.dir, HOME) .. " · " .. bucket,
+				group = "Open Sessions",
+				icon = "terminal",
+				current = info.current,
+				dir = info.dir,
+				session_id = info.id,
 			})
 		end
 	end
@@ -405,18 +411,22 @@ local function open_project_picker(cx: any, force_new: boolean)
 					cx3:toast("error", "Directory not found", display_path(target, HOME))
 					return
 				end
-				activate_project(cx3, target, force_new)
+				create_project_session(cx3, target)
 			end)
 			return
 		end
-		activate_project(cx2, choice.dir, force_new)
+		if not force_new and choice.session_id then
+			cx2.sessions:switch(choice.session_id)
+			return
+		end
+		create_project_session(cx2, choice.dir)
 	end)
 end
 
 tern.command({
 	id = "project-picker",
 	title = "Open Project Session",
-	description = "Focus an existing session for a project directory or create a new one (C-x C-f)",
+	description = "Create a new session in a project directory or switch to an existing one (C-x C-f)",
 	icon = "folder",
 	group = "Workspaces",
 	run = function(cx)

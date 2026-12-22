@@ -62,6 +62,7 @@
     "ctrl+x>?": "show_commands",
     "ctrl+x>u": "peek_next_waiting",
     "ctrl+x>i": "inbox",
+    "ctrl+x>o": "text:\\x18o",
     "ctrl+x>r": "reload_config",
     "alt+s>r": "search_folder",
     "alt+s>g": "search_project",

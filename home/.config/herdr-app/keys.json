@@ -99,7 +99,8 @@
     "ctrl-x shift-/": "app.help",
     "ctrl-x ?": "app.help",
     "ctrl-x u": "agent.next",
-    "ctrl-x r": "app.restart"
+    "ctrl-x r": "app.restart",
+    "ctrl-x o": "send:\u0018o"
   },
   "terminal": {
     "cmd-f": "terminal.search",
