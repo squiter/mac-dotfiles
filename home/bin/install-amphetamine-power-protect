@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Install Power Protect for Amphetamine (pinned upstream DMG + pkg signature check).
+set -euo pipefail
+
+pkg_id="com.if.pkg.AmphetaminePowerProtect"
+commit="35b1deb20710e04b129450d05d368043c223fdf8"
+dmg_sha="f5627906d61f141c73743ca37c4588fc79fcf2a163ef5f8f562fb7e0e85eb2ca"
+dmg_url="https://raw.githubusercontent.com/x74353/Amphetamine-Power-Protect/${commit}/DMG/Power%20Protect%20for%20Amphetamine.dmg"
+expected_cert="Developer ID Installer: William Gustafson (U5SR49N3PT)"
+
+app="/Applications/Amphetamine.app"
+script_dir="${HOME}/Library/Application Scripts/com.if.Amphetamine"
+script_file="${script_dir}/powerProtect.scpt"
+sudoers_file="/etc/sudoers.d/amphetamine_PowerProtect"
+
+if ! pmset -g ps 2>/dev/null | grep -q "InternalBattery"; then
+    echo "Power Protect for Amphetamine: skipping (no internal battery detected)."
+    exit 0
+fi
+
+if [[ ! -d "$app" ]]; then
+    echo "Power Protect for Amphetamine: skipping ($app not installed)."
+    exit 0
+fi
+
+if pkgutil --pkg-info "$pkg_id" >/dev/null 2>&1 &&
+    [[ -f "$script_file" ]] &&
+    [[ -f "$sudoers_file" ]]; then
+    echo "Power Protect for Amphetamine is already installed."
+    exit 0
+fi
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/amphetamine-power-protect.XXXXXXXX")"
+mounted=false
+cleanup() {
+    if [[ "$mounted" == true ]]; then
+        hdiutil detach "$work/mount" -quiet || true
+    fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+
+mkdir "$work/mount"
+dmg="$work/power-protect.dmg"
+if [[ -n "${AMPHETAMINE_POWER_PROTECT_DMG:-}" ]]; then
+    cp "$AMPHETAMINE_POWER_PROTECT_DMG" "$dmg"
+else
+    curl -fSsL --retry 2 "$dmg_url" -o "$dmg"
+fi
+
+printf '%s  %s\n' "$dmg_sha" "$dmg" | shasum -a 256 -c
+hdiutil attach "$dmg" -readonly -nobrowse -mountpoint "$work/mount" -quiet
+mounted=true
+
+pkg="$work/mount/Install Power Protect.pkg"
+[[ -f "$pkg" ]]
+pkgutil --check-signature "$pkg" | grep -Fq "$expected_cert"
+
+mkdir -p "$script_dir"
+echo "Installing Power Protect for Amphetamine (requires sudo)..."
+sudo installer -pkg "$pkg" -target /
+
+# The pkg postinstall uses `~`, which resolves to /var/root under `sudo installer`.
+if [[ ! -f "$script_file" ]]; then
+    for candidate in \
+        "/Library/Application Scripts/com.if.Amphetamine/powerProtect.scpt" \
+        "/var/root/Library/Application Scripts/com.if.Amphetamine/powerProtect.scpt"; do
+        if sudo test -f "$candidate"; then
+            sudo mv -f "$candidate" "$script_file"
+            break
+        fi
+    done
+fi
+
+[[ -f "$script_file" && -f "$sudoers_file" ]]
+echo "Installed Power Protect for Amphetamine."

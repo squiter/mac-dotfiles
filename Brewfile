@@ -25,6 +25,7 @@ brew "jj"
 brew "jq"
 brew "libvterm"
 brew "lsd"
+brew "mas"
 brew "mise"
 brew "mole"
 brew "navi"
@@ -97,3 +98,6 @@ cask "shottr"
 cask "crmne/tap/spotifast"
 cask "spotify"
 cask "todoist-app"
+
+# Mac App Store Apps (requires App Store sign-in; Power Protect is installed by install-amphetamine-power-protect)
+mas "Amphetamine", id: 937984704
