@@ -100,3 +100,5 @@ cask "todoist-app"
 
 # Mac App Store Apps (requires App Store sign-in; Power Protect is installed by install-amphetamine-power-protect)
 mas "Amphetamine", id: 937984704
+mas "Dropover - Drag & Drop Shelf", id: 1355679052
+mas "Pure Paste", id: 1611378436

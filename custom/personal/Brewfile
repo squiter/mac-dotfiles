@@ -11,3 +11,6 @@ cask "intellij-idea"
 cask "latest"
 cask "notunes"
 cask "obs"
+
+# Mac App Store Apps
+mas "Velja", id: 1607635845
