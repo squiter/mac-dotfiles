@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Install Tern via the official signed installer when not already installed.
+# Tern keeps itself up to date once installed.
+set -euo pipefail
+
+app="/Applications/Tern.app"
+
+if [[ -d "$app" ]]; then
+    echo "Tern is already installed at $app."
+    exit 0
+fi
+
+echo "Installing Tern via https://stencil.so/tern.sh..."
+curl -fsSL https://stencil.so/tern.sh | sh

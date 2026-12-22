@@ -1,0 +1,7 @@
+schema = 1
+id = "shades-workspace"
+name = "Shades Workspace"
+version = "0.1.0"
+description = "Emacs-style project picker (C-x C-f) and automatic Shades of Purple directory colors for tabs."
+icon = "folder"
+window = "window.luau"

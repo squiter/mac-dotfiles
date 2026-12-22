@@ -1,0 +1,66 @@
+/* Shades Of Purple — matching Ghostty + Herdr + Neovim */
+:root {
+	color-scheme: dark;
+
+	--tv-bg: #1e1d40;
+	--tv-fg: #ffffff;
+	--tv-cur: #fad000;
+	--tv-cur-ink: #1e1d40;
+	--tv-sel: rgb(179 98 255 / 38%);
+
+	--tn-bg-2: #191836;
+	--bg-1: #1a1938;
+	--bg-2: #191836;
+	--bg-3: #1e1d40;
+	--bg-4: #25234d;
+	--bg-5: #2d2b55;
+	--bg-6: #25234d;
+
+	--t1: #ffffff;
+	--t2: #c7c5e6;
+	--t3: #a599e9;
+	--t4: #7b72b5;
+
+	--accent: #fad000;
+	--accent-ink: #fad000;
+	--accent-fill: #b362ff;
+	--a1: #b362ff;
+	--a2: #fad000;
+	--grad-ink: #1e1d40;
+
+	--ok: #3ad900;
+	--ok-fill: #279900;
+	--warn: #fad000;
+	--warn-fill: #a88700;
+	--bad: #ff628c;
+	--bad-fill: #c92a55;
+	--live: #9effff;
+	--live-fill: #008b8d;
+
+	--ansi0: #000000;
+	--ansi1: #d90429;
+	--ansi2: #3ad900;
+	--ansi3: #ffe700;
+	--ansi4: #6943ff;
+	--ansi5: #ff2c70;
+	--ansi6: #00c5c7;
+	--ansi7: #c7c7c7;
+	--ansi8: #686868;
+	--ansi9: #f92a1c;
+	--ansi10: #43d426;
+	--ansi11: #f1d000;
+	--ansi12: #6871ff;
+	--ansi13: #ff77ff;
+	--ansi14: #79e8fb;
+	--ansi15: #ffffff;
+
+	--omp-mdHeading: #fad000;
+	--omp-mdLink: #9effff;
+	--omp-mdCode: #a5ff90;
+	--omp-syntaxKeyword: #ff9d00;
+	--omp-syntaxFunction: #fad000;
+	--omp-syntaxString: #a5ff90;
+	--omp-syntaxNumber: #ff628c;
+	--omp-syntaxType: #9effff;
+	--omp-syntaxComment: #b362ff;
+}
