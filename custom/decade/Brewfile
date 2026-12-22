@@ -17,3 +17,6 @@ brew "regal"
 
 # gRPC (`cosmo grpcurl` wraps it to call services with the Okta token)
 brew "grpcurl"
+
+# AI
+cask "claude"
