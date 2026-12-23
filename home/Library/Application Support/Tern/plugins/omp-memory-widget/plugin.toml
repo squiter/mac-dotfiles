@@ -1,0 +1,7 @@
+schema = 1
+id = "omp-memory-widget"
+name = "OMP Memory"
+version = "0.2.0"
+description = "Shows pending omp-memory /recall questions and store stats in the Tern widget bar."
+icon = "brain"
+window = "window.luau"

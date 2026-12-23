@@ -7,6 +7,23 @@
   "padding_x": 15,
   "padding_y": 15,
   "tabs": "Vertical",
+  "widgets": [
+    {
+      "id": "load"
+    },
+    {
+      "id": "memory"
+    },
+    {
+      "id": "gpu"
+    },
+    {
+      "id": "network"
+    },
+    {
+      "id": "omp-memory-widget/questions"
+    }
+  ],
   "opacity": 80,
   "blur": 50,
   "native_prompt": false,
@@ -68,16 +85,5 @@
   },
   "option_as_alt": "both",
   "quick_hotkey": "cmd+`",
-  "material": "Clear",
-  "widgets": [
-    {
-      "kind": "shades-workspace/dir-color"
-    },
-    {
-      "kind": "cwd"
-    },
-    {
-      "kind": "branch"
-    }
-  ]
+  "material": "Clear"
 }
