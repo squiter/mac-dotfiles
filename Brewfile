@@ -44,6 +44,7 @@ brew "tree"
 brew "tree-sitter-cli"
 brew "wget"
 brew "wxwidgets"
+brew "xcodegen"
 
 # Cante
 tap "squiter/cante"
