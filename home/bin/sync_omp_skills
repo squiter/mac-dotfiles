@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+if ! command -v npx >/dev/null 2>&1; then
+    echo "Skipping OMP skills sync: npx is not installed."
+    exit 0
+fi
+
+# Install/update shared skills into ~/.agents/skills (universal location read by OMP)
+npx --yes skills add https://github.com/obsidianmd/obsidian-skills \
+    --global \
+    --skill '*' \
+    --agent universal \
+    --yes

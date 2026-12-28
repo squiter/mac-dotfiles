@@ -76,9 +76,10 @@ update_stow_links () {
 }
 
 update_omp () {
-    echo "==> Syncing OMP configuration, plugins, and omp-memory dream..."
+    echo "==> Syncing OMP configuration, plugins, skills, and omp-memory dream..."
     bash "${dotfiles_dir}/home/bin/sync_omp_config"
     bash "${dotfiles_dir}/home/bin/sync_omp_plugins"
+    bash "${dotfiles_dir}/home/bin/sync_omp_skills"
     bash "${dotfiles_dir}/home/bin/setup-omp-memory-dream"
 }
 

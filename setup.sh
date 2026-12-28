@@ -189,6 +189,9 @@ bash "${script_dir}/home/bin/sync_omp_config"
 ## Restore the shared plugin revisions without copying private plugin settings
 bash "${script_dir}/home/bin/sync_omp_plugins"
 
+## Install/sync shared OMP skills into ~/.agents/skills
+bash "${script_dir}/home/bin/sync_omp_skills"
+
 ## Ensure omp-memory nightly dream LaunchAgents and local store are configured
 bash "${script_dir}/home/bin/setup-omp-memory-dream"
 
