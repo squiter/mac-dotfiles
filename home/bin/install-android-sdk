@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+case "$(uname -m)" in
+    arm64) abi=arm64-v8a ;;
+    x86_64) abi=x86_64 ;;
+    *) echo 'Unsupported Android emulator host' >&2; exit 1 ;;
+esac
+
+# Let sdkmanager prompt for any new licenses, never accept them automatically.
+mkdir -p "$ANDROID_HOME"
+image="system-images;android-35;google_apis;$abi"
+sdkmanager --sdk_root="$ANDROID_HOME" 'cmdline-tools;latest' platform-tools 'platforms;android-35' 'build-tools;35.0.0' emulator "$image"
+if ! "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fxq Pixel_API_35; then
+    "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name Pixel_API_35 --package "$image" --device pixel_6 <<<no
+fi
