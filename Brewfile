@@ -99,8 +99,10 @@ cask "rocket"
 cask "shottr"
 cask "crmne/tap/spotifast"
 cask "spotify"
+cask "telegram"
 cask "textream"
 cask "todoist-app"
+cask "whatsapp"
 
 # Mac App Store Apps (requires App Store sign-in; Power Protect is installed by install-amphetamine-power-protect)
 mas "Amphetamine", id: 937984704
