@@ -1,0 +1,9 @@
+modelRoles:
+  default: openrouter/anthropic/claude-opus-5.6
+  smol: openrouter/deepseek/deepseek-v4.1-flash-1214
+task:
+  agentModelOverrides:
+    scout: openrouter/anthropic/claude-sonnet-5.6
+    task: openrouter/anthropic/claude-sonnet-5.6
+    sonic: openrouter/deepseek/deepseek-v4.1-flash-1214
+defaultThinkingLevel: low

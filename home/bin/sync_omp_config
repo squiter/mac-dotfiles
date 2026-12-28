@@ -8,18 +8,19 @@ if ! omp_bin="$(command -v omp)"; then
 fi
 
 dotfiles_dir="${HOME}/dev/code/mac-dotfiles"
-personal_config_path=""
 # The Decade laptop is identified by its home directory
 # (same rule used by setup.sh and home/.gitconfig)
-if [[ "${HOME}" != "/Users/brunno.santos" ]]; then
-    personal_config_path="${dotfiles_dir}/omp-config.personal.yml"
+if [[ "${HOME}" == "/Users/brunno.santos" ]]; then
+    machine_config_path="${dotfiles_dir}/omp-config.decade.yml"
+else
+    machine_config_path="${dotfiles_dir}/omp-config.personal.yml"
 fi
 
 BUN_BE_BUN=1 "${omp_bin}" -e '
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const [sharedModelsPath, sharedConfigPath, personalConfigPath, agentDir, nasInstallerPath] = process.argv.slice(-5);
+const [sharedModelsPath, sharedConfigPath, machineConfigPath, agentDir, nasInstallerPath] = process.argv.slice(-5);
 
 function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -72,9 +73,9 @@ const configPath = join(agentDir, "config.yml");
 const originalConfig = existsSync(configPath) ? readFileSync(configPath, "utf8") : null;
 const localConfig = originalConfig === null ? {} : (Bun.YAML.parse(originalConfig) ?? {});
 let mergedConfig = deepMerge(localConfig, sharedConfig);
-if (personalConfigPath && existsSync(personalConfigPath)) {
-    const personalConfig = Bun.YAML.parse(readFileSync(personalConfigPath, "utf8"));
-    mergedConfig = deepMerge(mergedConfig, personalConfig);
+if (machineConfigPath && existsSync(machineConfigPath)) {
+    const machineConfig = Bun.YAML.parse(readFileSync(machineConfigPath, "utf8"));
+    mergedConfig = deepMerge(mergedConfig, machineConfig);
 }
 writeAtomicWithBackup(configPath, originalConfig, Bun.YAML.stringify(mergedConfig), "OMP config");
 
@@ -129,5 +130,5 @@ if (changed) {
 } else {
     console.log("OMP config already up to date.");
 }
-' "${dotfiles_dir}/omp-models.yml" "${dotfiles_dir}/omp-config.yml" "${personal_config_path}" \
+' "${dotfiles_dir}/omp-models.yml" "${dotfiles_dir}/omp-config.yml" "${machine_config_path}" \
     "${HOME}/.omp/agent" "${dotfiles_dir}/home/bin/install-omp-nas-mcp"
