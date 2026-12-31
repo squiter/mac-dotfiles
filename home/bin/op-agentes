@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Run the 1Password CLI as the read-only service account used by coding agents.
+# It only sees the "Agentes" vault and never asks for approval.
+#
+#   op-agentes read 'op://Agentes/<item>/<field>'
+#
+# The token lives in the login Keychain and is passed to this op process only.
+# Exporting it globally would switch the regular `op` to the service account.
+set -euo pipefail
+
+if ! token="$(/usr/bin/security find-generic-password -a agentes-mac -s op-agentes -w 2>/dev/null)"; then
+    echo "op-agentes: no service account token in the Keychain (service op-agentes)" >&2
+    exit 1
+fi
+unset OP_CONNECT_HOST OP_CONNECT_TOKEN
+OP_SERVICE_ACCOUNT_TOKEN="${token}" exec /opt/homebrew/bin/op "$@"

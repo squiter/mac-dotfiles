@@ -108,6 +108,26 @@ Plugin settings (which can contain secrets) remain local and are preserved.
 Neither `node_modules/`, caches, nor the private `omp-plugins.lock.json` is saved.
 This shares plugin versions and features, not OMP credentials or general settings.
 
+## 1Password for coding agents
+
+`op-agentes` runs the 1Password CLI as a read-only service account that only
+sees the `Agentes` vault, so agents can read those items without an approval
+prompt. The regular `op` is unaffected.
+
+Setup links the script, but the token stays in each Mac's login Keychain and is
+never stored in this repository. On a new Mac, create a service account for it
+and save the token without displaying it:
+
+```sh
+op service-account create "agentes-$(hostname -s)" --vault Agentes:read_items --raw \
+  | sed 's/.*/add-generic-password -U -a agentes-mac -s op-agentes -w "&"/' \
+  | security -i
+op-agentes vault list
+```
+
+The last command should list only `Agentes`. One account per Mac lets you revoke
+a single machine on 1Password.com.
+
 ## Additional configs that I failed to automate
 
 ### Raycast
