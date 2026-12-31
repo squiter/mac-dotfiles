@@ -163,20 +163,29 @@ This shares plugin versions and features, not OMP credentials or general setting
 sees the `Agentes` vault, so agents can read those items without an approval
 prompt. The regular `op` is unaffected.
 
-On the `personal` profile, `./setup.sh`, `update-dotfiles` and `update-dotfiles omp`
-check agent access and warn without blocking the rest of setup. The `decade`
-profile (and an unset profile) skips this check. Signing in to the regular CLI is
-not enough: each Mac needs its own service account token in the login Keychain.
+The token stays in each Mac's login Keychain and is never stored in this
+repository. On the `personal` profile, `./setup.sh`, `update-dotfiles` and
+`update-dotfiles op-agentes` run `setup-op-agentes`, which does nothing when the
+token is already there. When it is missing, it creates a read-only service
+account named after the Mac and saves the token without displaying it. 1Password
+asks for approval, so sign in to `op` first. The `decade` profile (and an unset
+profile) skips both the setup and the check below.
 
-Run `update-dotfiles op-agentes` for a standalone check. It returns a nonzero
+They then check agent access. `update-dotfiles op-agentes` returns a nonzero
 status if the wrapper cannot authenticate or the visible vaults aren't exactly
-`Agentes`. It checks vault visibility, not individual item permissions.
-If the token is missing, follow the printed steps. Run the **whole pipeline**
-so the token goes straight into the Keychain, then repeat the check.
+`Agentes`; the full setup only warns. `update-dotfiles omp` runs the check alone
+and never creates a token. The check covers vault visibility, not individual
+item permissions.
 
-The check never creates an account or replaces a token. If a token already
-exists, check connectivity and the service account on 1Password.com before
-rotating it. One account per Mac lets you revoke a single machine.
+An existing token is never replaced. If the check fails with one, review
+connectivity and the service account on 1Password.com before rotating it. One
+account per Mac lets you revoke a single machine. After revoking it, remove the
+old token and run the setup again:
+
+```sh
+security delete-generic-password -a agentes-mac -s op-agentes
+update-dotfiles op-agentes
+```
 
 ## Additional configs that I failed to automate
 

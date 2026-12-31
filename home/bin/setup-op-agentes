@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Ensure this Mac has the service account token used by op-agentes.
+# Idempotent: when the token is already in the login Keychain, it does nothing
+# and never calls 1Password. Otherwise it creates a read-only service account for
+# this Mac, which asks for 1Password approval.
+set -euo pipefail
+
+# Personal vaults are only used on explicit personal-profile Macs.
+# check-op-agentes, which runs next, reports the skip.
+profile="$(bash "$(dirname "${BASH_SOURCE[0]}")/dotfiles-profile" get 2>/dev/null || true)"
+[[ "${profile}" == "personal" ]] || exit 0
+
+account="agentes-mac"
+service="op-agentes"
+not_found=44 # errSecItemNotFound, as reported by security(1)
+
+status=0
+security find-generic-password -a "${account}" -s "${service}" >/dev/null 2>&1 || status=$?
+
+if (( status == 0 )); then
+    echo "op-agentes already configured..."
+    exit 0
+fi
+
+# Any other error (e.g. a locked Keychain) does not mean the token is missing.
+# Creating another service account then would leave an unused one behind.
+if (( status != not_found )); then
+    echo "setup-op-agentes: could not check the Keychain (security exit ${status})" >&2
+    exit 1
+fi
+
+name="agentes-$(hostname -s)"
+echo "Creating the 1Password service account ${name}..."
+token="$(op service-account create "${name}" --vault Agentes:read_items --raw)"
+
+if [[ ! "${token}" =~ ^ops_[A-Za-z0-9_=-]+$ ]]; then
+    echo "setup-op-agentes: unexpected token format; revoke ${name} on 1Password.com and try again" >&2
+    exit 1
+fi
+
+# printf is a builtin and security reads stdin, so the token never shows up in ps.
+printf 'add-generic-password -a %s -s %s -w "%s"\n' "${account}" "${service}" "${token}" \
+    | security -i >/dev/null || true
+
+# security -i does not reliably report failures, so read the token back.
+saved="$(security find-generic-password -a "${account}" -s "${service}" -w 2>/dev/null || true)"
+if [[ "${saved}" != "${token}" ]]; then
+    echo "setup-op-agentes: could not save the token; revoke ${name} on 1Password.com and try again" >&2
+    exit 1
+fi
+
+echo "op-agentes configured"

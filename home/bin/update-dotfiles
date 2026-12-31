@@ -17,7 +17,7 @@ Actions:
   homebrew, brew      Update Homebrew and install Brewfile dependencies for this Mac's profile
   stow                Refresh the Emacs and mac-dotfiles stow links
   omp                 Sync OMP config, plugins, and omp-memory dream LaunchAgents
-  op-agentes          Check this Mac's 1Password agent access and show setup steps
+  op-agentes          Set up this Mac's 1Password agent access if missing, then check it
   profile [name]      Show this Mac's profile, or set/switch to 'personal' or 'decade' (asks confirmation)
   help                Show this help
 
@@ -131,6 +131,12 @@ manage_profile () {
     echo "To install profile-specific packages, run: update-dotfiles homebrew"
 }
 
+update_op_agentes () {
+    echo "==> Checking the 1Password service account for agents..."
+    bash "${dotfiles_dir}/home/bin/setup-op-agentes"
+    bash "${dotfiles_dir}/home/bin/check-op-agentes"
+}
+
 if (( $# == 0 )); then
     bash "${profile_helper}" apply
     update_all
@@ -224,10 +230,10 @@ else
         fi
 
         if [[ ${run_op_agentes} == true ]]; then
+            update_op_agentes
             if [[ ${run_homebrew} == false && ${run_stow} == false && ${run_omp} == false ]]; then
-                exec bash "${dotfiles_dir}/home/bin/check-op-agentes"
+                exit 0
             fi
-            bash "${dotfiles_dir}/home/bin/check-op-agentes"
         elif [[ ${run_omp} == true ]]; then
             bash "${dotfiles_dir}/home/bin/check-op-agentes" || echo "Warning: op-agentes needs attention." >&2
         fi
