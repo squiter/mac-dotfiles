@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Personal vaults are not part of the Decade laptop setup.
+if [[ "$HOME" == /Users/brunno.santos ]]; then
+    echo "Skipping op-agentes on the Decade laptop."
+    exit 0
+fi
+
+if [[ ! -x "$HOME/bin/op-agentes" ]]; then
+    echo "op-agentes: missing ~/bin/op-agentes. Run update-dotfiles stow first." >&2
+    exit 1
+fi
+if [[ ! -x /opt/homebrew/bin/op ]] || ! command -v jq >/dev/null; then
+    echo "op-agentes: install 1Password CLI and jq with update-dotfiles homebrew." >&2
+    exit 1
+fi
+
+# Check metadata only. A locked or inaccessible Keychain is not a missing token.
+/usr/bin/security find-generic-password -a agentes-mac -s op-agentes >/dev/null 2>&1 || {
+    if [[ $? == 44 ]]; then # errSecItemNotFound (-25300) as a shell exit status
+        cat >&2 <<'EOF'
+op-agentes: no service account token in this Mac's login Keychain.
+1. Unlock 1Password and enable its CLI integration.
+2. To grant this Mac read-only access to Agentes, run the whole pipeline:
+
+op service-account create "agentes-$(hostname -s)" --vault Agentes:read_items --raw \
+  | sed 's/.*/add-generic-password -a agentes-mac -s op-agentes -w "&"/' \
+  | /usr/bin/security -i >/dev/null 2>&1
+
+3. Run update-dotfiles op-agentes again. Never paste the token into chat.
+EOF
+    else
+        echo "op-agentes: cannot access the login Keychain. Unlock it and retry update-dotfiles op-agentes." >&2
+    fi
+    exit 1
+}
+
+if ! vaults="$("$HOME/bin/op-agentes" vault list --format=json 2>/dev/null)"; then
+    echo "op-agentes: token found, but vault lookup failed. Check Keychain access, connectivity and service account status before replacing it." >&2
+    exit 1
+fi
+if ! jq -es 'length == 1 and (.[0] | map(.name) == ["Agentes"])' >/dev/null 2>&1 <<<"$vaults"; then
+    echo "op-agentes: expected only the Agentes vault. Review this Mac's service account permissions in 1Password." >&2
+    exit 1
+fi
+echo "==> op-agentes: authenticated; only the Agentes vault is visible."

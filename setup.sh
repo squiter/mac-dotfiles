@@ -204,5 +204,7 @@ else
     echo "authinfo already configured..."
 fi
 
+bash "${script_dir}/home/bin/check-op-agentes" || echo "Warning: op-agentes needs attention." >&2
+
 echo "You could need some apps from https://sindresorhus.com/apps that was not available at Homebrew"
 echo "Setup completed!"

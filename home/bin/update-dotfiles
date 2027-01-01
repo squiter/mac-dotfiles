@@ -16,6 +16,7 @@ Actions:
   homebrew, brew      Update Homebrew and install Brewfile dependencies
   stow                Refresh the Emacs and mac-dotfiles stow links
   omp                 Sync OMP config, plugins, and omp-memory dream LaunchAgents
+  op-agentes          Check this Mac's 1Password agent access and show setup steps
   help                Show this help
 
 Options can also use their --long form, such as --homebrew or --stow.
@@ -25,6 +26,7 @@ Examples:
   update-dotfiles homebrew
   update-dotfiles stow
   update-dotfiles homebrew stow
+  update-dotfiles op-agentes
 EOF
 }
 
@@ -91,6 +93,7 @@ else
     run_homebrew=false
     run_stow=false
     run_omp=false
+    run_op_agentes=false
 
     for action in "$@"; do
         case "${action}" in
@@ -106,6 +109,9 @@ else
             omp|--omp)
                 run_omp=true
                 ;;
+            op-agentes|--op-agentes)
+                run_op_agentes=true
+                ;;
             help|-h|--help)
                 show_help
                 exit 0
@@ -119,7 +125,7 @@ else
     done
 
     if [[ ${run_all} == true ]]; then
-        if [[ ${run_homebrew} == true || ${run_stow} == true || ${run_omp} == true ]]; then
+        if [[ ${run_homebrew} == true || ${run_stow} == true || ${run_omp} == true || ${run_op_agentes} == true ]]; then
             echo "The all action cannot be combined with other actions." >&2
             exit 2
         fi
@@ -135,6 +141,15 @@ else
 
         if [[ ${run_omp} == true ]]; then
             update_omp
+        fi
+
+        if [[ ${run_op_agentes} == true ]]; then
+            if [[ ${run_homebrew} == false && ${run_stow} == false && ${run_omp} == false ]]; then
+                exec bash "${dotfiles_dir}/home/bin/check-op-agentes"
+            fi
+            bash "${dotfiles_dir}/home/bin/check-op-agentes"
+        elif [[ ${run_omp} == true ]]; then
+            bash "${dotfiles_dir}/home/bin/check-op-agentes" || echo "Warning: op-agentes needs attention." >&2
         fi
     fi
 fi

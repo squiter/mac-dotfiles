@@ -116,19 +116,20 @@ This shares plugin versions and features, not OMP credentials or general setting
 sees the `Agentes` vault, so agents can read those items without an approval
 prompt. The regular `op` is unaffected.
 
-Setup links the script, but the token stays in each Mac's login Keychain and is
-never stored in this repository. On a new Mac, create a service account for it
-and save the token without displaying it:
+On personal Macs, `./setup.sh`, `update-dotfiles` and `update-dotfiles omp`
+check agent access and warn without blocking the rest of setup. The Decade
+laptop skips this check. Signing in to the regular CLI is not enough: each Mac
+needs its own service account token in the login Keychain.
 
-```sh
-op service-account create "agentes-$(hostname -s)" --vault Agentes:read_items --raw \
-  | sed 's/.*/add-generic-password -U -a agentes-mac -s op-agentes -w "&"/' \
-  | security -i
-op-agentes vault list
-```
+Run `update-dotfiles op-agentes` for a standalone check. It returns a nonzero
+status if the wrapper cannot authenticate or the visible vaults aren't exactly
+`Agentes`. It checks vault visibility, not individual item permissions.
+If the token is missing, follow the printed steps. Run the **whole pipeline**
+so the token goes straight into the Keychain, then repeat the check.
 
-The last command should list only `Agentes`. One account per Mac lets you revoke
-a single machine on 1Password.com.
+The check never creates an account or replaces a token. If a token already
+exists, check connectivity and the service account on 1Password.com before
+rotating it. One account per Mac lets you revoke a single machine.
 
 ## Additional configs that I failed to automate
 
