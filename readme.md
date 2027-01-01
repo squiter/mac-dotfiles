@@ -53,7 +53,9 @@ using the real Portainer HTTPS origin. Keep this file local. `update-dotfiles om
 installs the pinned packages and updates only the `portainer` and `ugos` MCP
 entries; Macs without the file skip the NAS setup.
 
-Keep `PORTAINER_API_KEY` in `~/.secrets.fish`. For UGOS, sign in with
+Keep `PORTAINER_API_KEY` in `~/.secrets.fish`. Portainer reads it whenever its
+MCP process starts; use `/mcp reconnect portainer` after rotating the key.
+For UGOS, sign in with
 `~/.local/share/omp-nas-mcp/ugos/unc auth web` using a NAS endpoint with valid
 HTTPS. Then run `/mcp reload` in OMP. To opt out on a previously configured Mac,
 disable both servers with `/mcp disable <name>` and remove the opt-in file.

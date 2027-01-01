@@ -93,19 +93,32 @@ if (existsSync(nasOptInPath)) {
     const mcp = originalMcp === null ? {} : JSON.parse(originalMcp);
     mcp.$schema ??= "https://raw.githubusercontent.com/can1357/oh-my-pi/main/packages/coding-agent/src/config/mcp-schema.json";
     const servers = mcp.mcpServers ??= {};
+    const fishBin = Bun.which("fish");
+    if (!fishBin) throw new Error("NAS MCPs: fish is required to load the local Portainer API key");
     const installed = Bun.spawnSync(["bash", nasInstallerPath], { cwd: process.env.HOME, stderr: "inherit" });
     if (!installed.success) throw new Error("NAS MCP installation failed");
     const nodeBin = installed.stdout.toString().trim();
     const nasRoot = "${HOME}/.local/share/omp-nas-mcp";
     const localStdio = { type: "stdio", cwd: "${HOME}" };
 
+    // Load the key in the child process, not through OMP credential resolution.
     servers.portainer = {
         ...localStdio,
-        command: `${nasRoot}/portainer/bin/mcp-portainer`,
+        command: fishBin,
+        args: ["--no-config", "-c", `
+if test -r "$HOME/.secrets.fish"
+    source "$HOME/.secrets.fish" >/dev/null
+end
+if not test -n "$PORTAINER_API_KEY"
+    echo "Portainer MCP: set PORTAINER_API_KEY in ~/.secrets.fish" >&2
+    exit 1
+end
+set -gx PORTAINER_API_KEY "$PORTAINER_API_KEY"
+exec $argv
+`, `${nasRoot}/portainer/bin/mcp-portainer`],
         enabled: servers.portainer?.enabled,
         env: {
             PORTAINER_URL: endpoint.origin,
-            PORTAINER_API_KEY: "!fish --no-config -c \x27if test -r ~/.secrets.fish; source ~/.secrets.fish >/dev/null; end; test -n \"$PORTAINER_API_KEY\"; and printf %s \"$PORTAINER_API_KEY\"\x27",
             PORTAINER_PROFILES: "BASE,DOCKER",
             PORTAINER_READ_ONLY: "1",
             PORTAINER_NO_PROXY: "1",
