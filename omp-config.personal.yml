@@ -1,6 +1,14 @@
 modelRoles:
-  default: openrouter/moonshotai/kimi-k3.1-pro
+  default: openai-codex/gpt-6.3-astra
   smol: openrouter/deepseek/deepseek-v4.1-flash
+retry:
+  rateLimitWalksChain: true
+  fallbackChains:
+    openai-codex/gpt-6.3-astra:
+      - anthropic/claude-opus-5-6
+      - openrouter/moonshotai/kimi-k3.2-flash
+    anthropic/claude-opus-5-6:
+      - openrouter/moonshotai/kimi-k3.2-flash
 task:
   agentModelOverrides:
     scout: openrouter/deepseek/deepseek-v4.1-flash
