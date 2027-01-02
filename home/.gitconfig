@@ -49,7 +49,6 @@
   	autoSetupRemote = true
 	followTags = true
 [init]
-  templatedir = ~/.git-templates
 	defaultBranch = main
 [magit]
   hideCampaign = true
