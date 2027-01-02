@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Personal vaults are not part of the Decade laptop setup.
-if [[ "$HOME" == /Users/brunno.santos ]]; then
-    echo "Skipping op-agentes on the Decade laptop."
+# Personal vaults are only used on explicit personal-profile Macs.
+profile="$(bash "$(dirname "${BASH_SOURCE[0]}")/dotfiles-profile" get 2>/dev/null || true)"
+if [[ "${profile}" != "personal" ]]; then
+    if [[ -z "${profile}" ]]; then
+        echo "Skipping op-agentes: machine profile is not set (only personal profiles use it)."
+    else
+        echo "Skipping op-agentes on the ${profile} profile."
+    fi
     exit 0
 fi
 

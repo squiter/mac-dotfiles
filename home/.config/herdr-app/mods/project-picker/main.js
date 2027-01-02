@@ -202,16 +202,11 @@ export default class ProjectPicker extends View {
 
   async scanProjectDirs() {
     const h = this.userHome;
-    const roots = [`${h}/dev/code`];
-    if (h === "/Users/brunno.santos") {
-      roots.unshift(`${h}/dev/decade`);
-    }
+    const decadeRoot = `( [ "$(cat "$HOME/.config/mac-dotfiles/profile" 2>/dev/null)" = decade ] && [ -d "${h}/dev/decade" ] && find "${h}/dev/decade" -mindepth 1 -maxdepth 1 -type d ! -name '.*' 2>/dev/null | sort )`;
     const script = [
       `[ -d "$HOME/Documents/PKM" ] && printf '%s\\n' "$HOME/Documents/PKM"`,
-      ...roots.map(
-        (r) =>
-          `[ -d "${r}" ] && find "${r}" -mindepth 1 -maxdepth 1 -type d ! -name '.*' 2>/dev/null | sort`,
-      ),
+      decadeRoot,
+      `[ -d "${h}/dev/code" ] && find "${h}/dev/code" -mindepth 1 -maxdepth 1 -type d ! -name '.*' 2>/dev/null | sort`,
     ].join("; ");
     try {
       const res = await exec("/bin/sh", ["-c", script]);

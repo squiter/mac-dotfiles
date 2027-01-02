@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+profile_dir="${HOME}/.config/mac-dotfiles"
+profile_file="${profile_dir}/profile"
+gitconfig_file="${profile_dir}/gitconfig"
+
+show_help () {
+    cat <<'EOF'
+Usage: dotfiles-profile [get | apply | set <personal|decade>]
+
+  get             Print the configured profile (exit 1 when unset or invalid)
+  apply           Regenerate ~/.config/mac-dotfiles/gitconfig from the profile
+  set <profile>   Set or switch profile, requiring interactive confirmation
+
+The profile is stored locally in ~/.config/mac-dotfiles/profile, outside Git.
+EOF
+}
+
+valid_profile () {
+    case "${1:-}" in
+        personal|decade) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+read_profile () {
+    [[ -r "${profile_file}" ]] || return 1
+    local value=""
+    IFS= read -r value < "${profile_file}" || true
+    if valid_profile "${value}"; then
+        printf '%s\n' "${value}"
+        return 0
+    fi
+    echo "Invalid machine profile in ${profile_file}: '${value}'. Expected 'personal' or 'decade'." >&2
+    return 1
+}
+
+write_if_changed () {
+    local target="$1"
+    local content="$2"
+    mkdir -p "$(dirname "${target}")"
+    local tmp="${target}.tmp.$$"
+    printf '%s' "${content}" > "${tmp}"
+    if [[ -f "${target}" ]] && cmp -s "${tmp}" "${target}"; then
+        rm -f "${tmp}"
+    else
+        mv -f "${tmp}" "${target}"
+    fi
+}
+
+write_gitconfig () {
+    local profile="${1:-}"
+    if [[ "${profile}" == "decade" ]]; then
+        write_if_changed "${gitconfig_file}" $'# Managed by update-dotfiles profile (decade)\n[include]\n\tpath = ~/dev/decade/.gitconfig\n'
+    else
+        write_if_changed "${gitconfig_file}" $'# Managed by update-dotfiles profile (personal/unset: shared identity only)\n'
+    fi
+}
+
+confirm_change () {
+    local current="$1"
+    local target="$2"
+    local prompt
+    if [[ -z "${current}" ]]; then
+        prompt="No machine profile is set. Set profile to '${target}'? [y/N] "
+    else
+        prompt="Switch machine profile from '${current}' to '${target}'? This changes Git identity, shell guards and OMP models/credentials on this Mac. [y/N] "
+    fi
+
+    local reply=""
+    printf '%s' "${prompt}" >&2
+    if ! IFS= read -r reply && [[ -z "${reply}" ]]; then
+        printf '\n' >&2
+        echo "Profile change cancelled (no confirmation received). Nothing changed." >&2
+        return 1
+    fi
+
+    case "${reply}" in
+        y|Y|yes|YES|Yes) return 0 ;;
+        *)
+            echo "Profile change cancelled. Nothing changed." >&2
+            return 1
+            ;;
+    esac
+}
+
+action="${1:-get}"
+
+case "${action}" in
+    get)
+        read_profile
+        ;;
+    apply)
+        current="$(read_profile 2>/dev/null || true)"
+        write_gitconfig "${current}"
+        ;;
+    set)
+        target="${2:-}"
+        if [[ $# -ne 2 ]] || ! valid_profile "${target}"; then
+            echo "Usage: dotfiles-profile set <personal|decade>" >&2
+            exit 2
+        fi
+        current="$(read_profile 2>/dev/null || true)"
+        if [[ "${current}" != "${target}" ]]; then
+            confirm_change "${current}" "${target}"
+        fi
+        write_if_changed "${profile_file}" "${target}"$'\n'
+        write_gitconfig "${target}"
+        if [[ "${current}" == "${target}" ]]; then
+            echo "Machine profile already '${target}'."
+        else
+            echo "Machine profile set to '${target}' in ${profile_file}."
+        fi
+        ;;
+    -h|--help|help)
+        show_help
+        ;;
+    *)
+        show_help >&2
+        exit 2
+        ;;
+esac

@@ -6,11 +6,38 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 code_dir="${HOME}/dev/code"
 bin_dir="${HOME}/bin"
 
-# The Decade laptop is identified by its home directory
-# (same rule used by the includeIf in home/.gitconfig)
-is_decade_machine () {
-    [[ "${HOME}" == "/Users/brunno.santos" ]]
-}
+profile_helper="${script_dir}/home/bin/dotfiles-profile"
+machine_profile="$(bash "${profile_helper}" get 2>/dev/null || true)"
+
+if [[ -z "${machine_profile}" ]]; then
+    if [[ ! -t 0 ]]; then
+        echo "Machine profile is not set. Refusing to guess a personal profile non-interactively." >&2
+        echo "Run 'update-dotfiles profile personal' or 'update-dotfiles profile decade' first." >&2
+        exit 1
+    fi
+
+    echo "Which machine are you configuring?"
+    echo "  1. Personal"
+    echo "  2. Decade"
+    choice=""
+    while true; do
+        printf 'Select [1/2]: '
+        if ! IFS= read -r choice; then
+            echo "No selection received; profile not set." >&2
+            exit 1
+        fi
+        case "${choice}" in
+            1|personal) machine_profile="personal"; break ;;
+            2|decade) machine_profile="decade"; break ;;
+            *) echo "Please enter 1 (Personal) or 2 (Decade)." ;;
+        esac
+    done
+
+    bash "${profile_helper}" set "${machine_profile}"
+fi
+
+bash "${profile_helper}" apply
+machine_profile="$(bash "${profile_helper}" get)"
 
 if [[ -d $code_dir ]]; then
     echo "Project directories already created"
@@ -39,11 +66,11 @@ bash "${script_dir}/home/bin/install-android-sdk"
 bash "${script_dir}/home/bin/install-tern"
 bash "${script_dir}/home/bin/install-amphetamine-power-protect"
 
-if is_decade_machine; then
-    echo "==> Decade machine detected, installing Decade dependencies..."
+if [[ "${machine_profile}" == "decade" ]]; then
+    echo "==> Decade profile selected, installing Decade dependencies..."
     brew bundle --file="${script_dir}/custom/decade/Brewfile"
 else
-    echo "==> Personal machine detected, installing personal dependencies..."
+    echo "==> Personal profile selected, installing personal dependencies..."
     brew bundle --file="${script_dir}/custom/personal/Brewfile"
 fi
 

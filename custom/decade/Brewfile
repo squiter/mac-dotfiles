@@ -1,4 +1,4 @@
-# Decade-only dependencies (installed by setup.sh when running on the Decade laptop)
+# Decade-only dependencies (installed by setup.sh and update-dotfiles homebrew on the decade profile)
 
 # Go
 tap "bufbuild/buf"

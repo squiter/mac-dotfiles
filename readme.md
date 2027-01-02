@@ -6,6 +6,50 @@ Just clone this repo, move yourself to it and run:
 ./setup.sh
 ```
 
+## Machine profiles
+
+Each Mac has an explicit local profile, `personal` or `decade`, stored outside Git
+in `~/.config/mac-dotfiles/profile`. It is never inferred from `$HOME`, username,
+or hostname. When no profile is set, **nothing assumes a personal profile**:
+personal Homebrew packages, `op-agentes`, Decade shell settings, and per-profile
+OMP models/credential lookups all stay off until a profile is chosen.
+
+```sh
+update-dotfiles profile            # show this Mac's profile
+update-dotfiles profile personal   # set or switch to personal
+update-dotfiles profile decade     # set or switch to decade
+```
+
+- Setting a profile from unset or switching between profiles **always asks for
+  `[y/N]` confirmation**. Only `y`/`yes` applies; Enter, `n`, or EOF cancels and
+  leaves everything unchanged. Re-running with the already-active profile is
+  idempotent and does not prompt.
+- On a fresh `./setup.sh` with no profile yet, an interactive numbered menu asks
+  `1. Personal` / `2. Decade` and confirms before saving. Non-interactive runs
+  without a profile stop immediately instead of guessing.
+- **Already-configured Macs:** nothing breaks while unset — `sync_omp_config`
+  applies only `omp-config.yml` shared preferences and `check-op-agentes` skips.
+  Run `update-dotfiles profile personal` (or `decade`) once on each existing Mac.
+
+What the profile controls:
+
+| Area | `personal` | `decade` |
+|---|---|---|
+| Extra Homebrew packages | `custom/personal/Brewfile` | `custom/decade/Brewfile` |
+| Git identity | Shared `~/.gitconfig` identity (`brunno@brunno.me`, personal signing key) | Includes `~/dev/decade/.gitconfig` (work signing key, plus work email under `~/dev/decade/`) |
+| OpenRouter credential | Native `omp login openrouter` (personal account); removes only the managed Fish override from `models.yml` | Fish lookup of `OPENROUTER_API_KEY` from `~/.secrets.fish` via `models.yml` (work account) |
+| OMP agents/models | `omp-config.personal.yml` | `omp-config.decade.yml` |
+| `op-agentes` check | Runs and guides setup | Skips |
+| Fish / picker / colors | Decade-only guards off | `cosmo` env, `testcontainers` env, `cosmo` completions, and `~/dev/decade` color/picker roots enabled |
+
+`~/.gitconfig` includes `~/.config/mac-dotfiles/gitconfig`, which `update-dotfiles`
+and `dotfiles-profile` keep in sync with the active profile.
+
+After a confirmed profile change, Git's include and OMP settings are applied
+immediately. Open a new shell (and restart Herdr and Tern) for shell, picker, and
+color guards. Run `update-dotfiles homebrew` to install the new profile's extra
+packages. Profile changes never run Homebrew automatically.
+
 ## OMP
 
 The Brewfile installs OMP through the
@@ -15,8 +59,8 @@ It is managed by `brew bundle`, including through `update-dotfiles`.
 Setup (and `update-dotfiles` / `update-dotfiles omp`) checks `omp --version`
 and idempotently ensures all OMP pieces are configured:
 
-1. `sync_omp_config` — merges `omp-models.yml`, `omp-config.yml`, and (on
-   personal Macs) `omp-config.personal.yml` into `~/.omp/agent/`
+1. `sync_omp_config` — applies shared preferences and the current Mac's
+   agent and provider settings to `~/.omp/agent/`
 2. `sync_omp_plugins` — restores the pinned plugins from `omp-plugins/`
 3. `setup-omp-memory-dream` — when `omp-extensions` is cloned on the machine,
    ensures `omp-memory` + its skills directory are registered in `config.yml`,
@@ -26,24 +70,27 @@ and idempotently ensures all OMP pieces are configured:
 Provider credentials (`~/.secrets.fish`) and private context remain local to
 each Mac.
 
-`sync_omp_config` merges two portable files into `~/.omp/agent/` without
-clobbering machine-local entries (creating a timestamped backup on change):
+### Shared preferences, separate accounts
 
-- `omp-models.yml` -> `~/.omp/agent/models.yml` (OpenRouter credential lookup;
-  existing routing, model overrides, and other providers are preserved)
-- `omp-config.yml` -> `~/.omp/agent/config.yml` (portable UI/behavior defaults
-  such as `symbolPreset: nerd`, `hideThinkingBlock`, `defaultThinkingLevel`,
-  `memory.backend`, `dev.autoqaConsent`, and `statusLine`; machine-local
-  `extensions`, `skills`, `modelRoles`, `task`, and `retry` are preserved)
-- `omp-config.personal.yml` -> merged into `~/.omp/agent/config.yml` on
-  personal Macs only (skipped on the Decade laptop) to default to cost-effective
-  OpenRouter open-weight models (`kimi-k3.1-pro` main + `deepseek-v4.1-flash`
-  for `smol`/`scout`/`sonic`)
+`sync_omp_config` merges `omp-config.yml` (UI, status line, memory and other
+shared defaults) into the local `config.yml`, then applies exactly one machine
+profile. The profile wins on overlapping settings. Other local settings are
+preserved and changed files get a timestamped backup.
 
-The shared lookup reads the OpenRouter API key from local `~/.secrets.fish`,
-even without an interactive shell. Provision that
-private file on each Mac with `OPENROUTER_API_KEY`; its contents are never
-stored in this repository. Run `sync_omp_config` after changing `omp-models.yml`.
+- Personal Macs: `omp-config.personal.yml` selects the main model, fast model
+  and subagents. Run `omp login openrouter` once on each Mac with your own
+  account. Sync removes the old shared Fish lookup from `models.yml` only
+  when it matches the dotfiles setting exactly. Custom credentials stay put.
+- Decade profile: `omp-config.decade.yml` selects the work models and agents.
+  `omp-models.yml` supplies the work-only OpenRouter lookup from the local
+  `OPENROUTER_API_KEY` in `~/.secrets.fish`, including non-interactive shells.
+  Switching profiles also clears profile-managed `modelRoles` and
+  `task.agentModelOverrides` keys left by the other profile before applying the
+  active profile's settings; custom local overrides are preserved.
+
+`update-dotfiles profile <name>` runs `sync_omp_config` for you after confirmation.
+Run `sync_omp_config` after editing `omp-config*.yml` and start a new OMP session.
+Keep account credentials, the OMP login store and `~/.secrets.fish` off Git.
 
 ### NAS MCPs (per-Mac opt-in)
 
@@ -116,10 +163,10 @@ This shares plugin versions and features, not OMP credentials or general setting
 sees the `Agentes` vault, so agents can read those items without an approval
 prompt. The regular `op` is unaffected.
 
-On personal Macs, `./setup.sh`, `update-dotfiles` and `update-dotfiles omp`
-check agent access and warn without blocking the rest of setup. The Decade
-laptop skips this check. Signing in to the regular CLI is not enough: each Mac
-needs its own service account token in the login Keychain.
+On the `personal` profile, `./setup.sh`, `update-dotfiles` and `update-dotfiles omp`
+check agent access and warn without blocking the rest of setup. The `decade`
+profile (and an unset profile) skips this check. Signing in to the regular CLI is
+not enough: each Mac needs its own service account token in the login Keychain.
 
 Run `update-dotfiles op-agentes` for a standalone check. It returns a nonzero
 status if the wrapper cannot authenticate or the visible vaults aren't exactly

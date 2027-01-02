@@ -4,6 +4,7 @@ set -euo pipefail
 
 dotfiles_dir="${HOME}/dev/code/mac-dotfiles"
 emacs_dotfiles_dir="${HOME}/dev/code/emacs-dotfiles"
+profile_helper="${dotfiles_dir}/home/bin/dotfiles-profile"
 
 show_help () {
     cat <<'EOF'
@@ -13,13 +14,15 @@ Run all update actions when called without arguments.
 
 Actions:
   all                 Run the existing full setup (default)
-  homebrew, brew      Update Homebrew and install Brewfile dependencies
+  homebrew, brew      Update Homebrew and install Brewfile dependencies for this Mac's profile
   stow                Refresh the Emacs and mac-dotfiles stow links
   omp                 Sync OMP config, plugins, and omp-memory dream LaunchAgents
   op-agentes          Check this Mac's 1Password agent access and show setup steps
+  profile [name]      Show this Mac's profile, or set/switch to 'personal' or 'decade' (asks confirmation)
   help                Show this help
 
 Options can also use their --long form, such as --homebrew or --stow.
+The profile action cannot be combined with other actions.
 
 Examples:
   update-dotfiles
@@ -27,7 +30,14 @@ Examples:
   update-dotfiles stow
   update-dotfiles homebrew stow
   update-dotfiles op-agentes
+  update-dotfiles profile
+  update-dotfiles profile personal
+  update-dotfiles profile decade
 EOF
+}
+
+current_profile () {
+    bash "${profile_helper}" get 2>/dev/null || true
 }
 
 update_all () {
@@ -50,13 +60,22 @@ update_homebrew () {
     bash "${dotfiles_dir}/home/bin/install-tern"
     bash "${dotfiles_dir}/home/bin/install-amphetamine-power-protect"
 
-    # The Decade laptop is identified by its home directory
-    # (same rule used by setup.sh, home/.gitconfig, and home/bin/sync_omp_config)
-    if [[ "${HOME}" == "/Users/brunno.santos" ]]; then
-        brew bundle --file="${dotfiles_dir}/custom/decade/Brewfile"
-    else
-        brew bundle --file="${dotfiles_dir}/custom/personal/Brewfile"
-    fi
+    local profile
+    profile="$(current_profile)"
+    case "${profile}" in
+        decade)
+            echo "==> Installing Decade profile dependencies..."
+            brew bundle --file="${dotfiles_dir}/custom/decade/Brewfile"
+            ;;
+        personal)
+            echo "==> Installing personal profile dependencies..."
+            brew bundle --file="${dotfiles_dir}/custom/personal/Brewfile"
+            ;;
+        *)
+            echo "Machine profile is not set; skipped profile-specific Homebrew packages." >&2
+            echo "Set one with: update-dotfiles profile personal  (or: update-dotfiles profile decade)" >&2
+            ;;
+    esac
 }
 
 update_stow_links () {
@@ -86,7 +105,34 @@ update_omp () {
     bash "${dotfiles_dir}/home/bin/setup-omp-memory-dream"
 }
 
+manage_profile () {
+    local target="$1"
+    if [[ -z "${target}" ]]; then
+        local profile
+        profile="$(current_profile)"
+        if [[ -n "${profile}" ]]; then
+            echo "Machine profile: ${profile}"
+            echo "Saved in ${HOME}/.config/mac-dotfiles/profile (local to this Mac, outside Git)."
+        else
+            echo "Machine profile: not set"
+            echo "Nothing assumes a personal profile until you choose one."
+            echo "Set it with: update-dotfiles profile personal  (or: update-dotfiles profile decade)"
+        fi
+        return 0
+    fi
+
+    bash "${profile_helper}" set "${target}"
+    bash "${profile_helper}" apply
+    bash "${dotfiles_dir}/home/bin/sync_omp_config"
+
+    echo "==> Active profile: ${target}"
+    echo "Applied Git identity include and OMP config for '${target}'."
+    echo "Open a new shell (and restart Herdr/Tern) for shell and picker changes."
+    echo "To install profile-specific packages, run: update-dotfiles homebrew"
+}
+
 if (( $# == 0 )); then
+    bash "${profile_helper}" apply
     update_all
 else
     run_all=false
@@ -94,35 +140,69 @@ else
     run_stow=false
     run_omp=false
     run_op_agentes=false
+    run_profile=false
+    profile_arg=""
 
-    for action in "$@"; do
-        case "${action}" in
+    while (( $# > 0 )); do
+        case "${1}" in
             all|--all)
                 run_all=true
+                shift
                 ;;
             homebrew|brew|--homebrew|--brew)
                 run_homebrew=true
+                shift
                 ;;
             stow|--stow)
                 run_stow=true
+                shift
                 ;;
             omp|--omp)
                 run_omp=true
+                shift
                 ;;
             op-agentes|--op-agentes)
                 run_op_agentes=true
+                shift
+                ;;
+            profile|--profile)
+                run_profile=true
+                shift
+                if (( $# > 0 )); then
+                    case "${1}" in
+                        personal|decade)
+                            if [[ -n "${profile_arg}" ]]; then
+                                echo "Specify only one profile." >&2
+                                exit 2
+                            fi
+                            profile_arg="${1}"
+                            shift
+                            ;;
+                    esac
+                fi
                 ;;
             help|-h|--help)
                 show_help
                 exit 0
                 ;;
             *)
-                echo "Unknown action: ${action}" >&2
+                echo "Unknown action: ${1}" >&2
                 show_help >&2
                 exit 2
                 ;;
         esac
     done
+
+    if [[ ${run_profile} == true ]]; then
+        if [[ ${run_all} == true || ${run_homebrew} == true || ${run_stow} == true || ${run_omp} == true || ${run_op_agentes} == true ]]; then
+            echo "The profile action cannot be combined with other actions." >&2
+            exit 2
+        fi
+        manage_profile "${profile_arg}"
+        exit 0
+    fi
+
+    bash "${profile_helper}" apply
 
     if [[ ${run_all} == true ]]; then
         if [[ ${run_homebrew} == true || ${run_stow} == true || ${run_omp} == true || ${run_op_agentes} == true ]]; then

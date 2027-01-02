@@ -3,8 +3,12 @@
 # is the path as seen from inside the VM (what gets mounted into containers);
 # Ryuk is disabled because it can't reach the socket under Colima.
 #
-# Decade laptop only (same home-directory check as cosmo.fish / setup.sh).
-test "$HOME" = /Users/brunno.santos; or return
+# Decade profile only (same profile check as cosmo.fish / setup.sh).
+set -l __dotfiles_profile ""
+if test -r "$HOME/.config/mac-dotfiles/profile"
+    read __dotfiles_profile < "$HOME/.config/mac-dotfiles/profile"
+end
+test "$__dotfiles_profile" = decade; or return
 
 set -gx DOCKER_HOST unix://$HOME/.colima/default/docker.sock
 set -gx TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE /var/run/docker.sock

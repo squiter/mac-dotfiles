@@ -1,4 +1,4 @@
-# Personal-only dependencies (installed by setup.sh and update-dotfiles when not on the Decade laptop)
+# Personal-only dependencies (installed by setup.sh and update-dotfiles homebrew on the personal profile)
 
 # Formulae
 brew "pgcli"

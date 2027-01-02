@@ -8,19 +8,18 @@ if ! omp_bin="$(command -v omp)"; then
 fi
 
 dotfiles_dir="${HOME}/dev/code/mac-dotfiles"
-# The Decade laptop is identified by its home directory
-# (same rule used by setup.sh and home/.gitconfig)
-if [[ "${HOME}" == "/Users/brunno.santos" ]]; then
-    machine_config_path="${dotfiles_dir}/omp-config.decade.yml"
-else
-    machine_config_path="${dotfiles_dir}/omp-config.personal.yml"
-fi
+profile_helper="${dotfiles_dir}/home/bin/dotfiles-profile"
+bash "${profile_helper}" apply
+# Explicit local profile (personal|decade); empty when unset — never guess personal.
+machine="$(bash "${profile_helper}" get 2>/dev/null || true)"
 
 BUN_BE_BUN=1 "${omp_bin}" -e '
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const [sharedModelsPath, sharedConfigPath, machineConfigPath, agentDir, nasInstallerPath] = process.argv.slice(-5);
+const [dotfilesDir, machine, agentDir, nasInstallerPath] = process.argv.slice(-4);
+const sharedConfigPath = join(dotfilesDir, "omp-config.yml");
+const machineConfigPath = machine ? join(dotfilesDir, `omp-config.${machine}.yml`) : null;
 
 function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -58,24 +57,50 @@ function writeAtomicWithBackup(filePath, original, updated, label) {
     changed = true;
 }
 
-const sharedModels = Bun.YAML.parse(readFileSync(sharedModelsPath, "utf8"));
+const workModels = Bun.YAML.parse(readFileSync(join(dotfilesDir, "omp-models.yml"), "utf8"));
 const modelsPath = join(agentDir, "models.yml");
 const originalModels = existsSync(modelsPath) ? readFileSync(modelsPath, "utf8") : null;
 const modelsConfig = originalModels === null ? {} : Bun.YAML.parse(originalModels);
-modelsConfig.providers ??= {};
-for (const [provider, settings] of Object.entries(sharedModels.providers)) {
-    modelsConfig.providers[provider] = { ...modelsConfig.providers[provider], ...settings };
+if (machine === "decade") {
+    modelsConfig.providers ??= {};
+    for (const [provider, settings] of Object.entries(workModels.providers)) {
+        modelsConfig.providers[provider] = { ...modelsConfig.providers[provider], ...settings };
+    }
+    writeAtomicWithBackup(modelsPath, originalModels, Bun.YAML.stringify(modelsConfig), "OMP models");
+} else if (machine === "personal" && modelsConfig.providers?.openrouter?.apiKey === workModels.providers.openrouter.apiKey) {
+    // The old shared Fish lookup takes precedence over native OpenRouter login.
+    // Remove only that exact managed setting, never a personal key or another provider.
+    const router = modelsConfig.providers.openrouter;
+    delete router.apiKey;
+    if (!Object.keys(router).length) delete modelsConfig.providers.openrouter;
+    writeAtomicWithBackup(modelsPath, originalModels, Bun.YAML.stringify(modelsConfig), "OMP models");
 }
-writeAtomicWithBackup(modelsPath, originalModels, Bun.YAML.stringify(modelsConfig), "OMP models");
 
 const sharedConfig = Bun.YAML.parse(readFileSync(sharedConfigPath, "utf8"));
 const configPath = join(agentDir, "config.yml");
 const originalConfig = existsSync(configPath) ? readFileSync(configPath, "utf8") : null;
-const localConfig = originalConfig === null ? {} : (Bun.YAML.parse(originalConfig) ?? {});
+const localConfig = originalConfig === null ? {} : structuredClone(Bun.YAML.parse(originalConfig) ?? {});
+
 let mergedConfig = deepMerge(localConfig, sharedConfig);
-if (machineConfigPath && existsSync(machineConfigPath)) {
+if (machineConfigPath !== null) {
+    const profileFiles = ["personal", "decade"].map((name) =>
+        Bun.YAML.parse(readFileSync(join(dotfilesDir, `omp-config.${name}.yml`), "utf8"))
+    );
+    // Drop profile-managed keys left behind by another profile before applying
+    // the active one; custom local overrides outside the managed keys stay put.
+    const managedRoles = new Set(profileFiles.flatMap((c) => Object.keys(c.modelRoles ?? {})));
+    const managedAgents = new Set(
+        profileFiles.flatMap((c) => Object.keys(c.task?.agentModelOverrides ?? {}))
+    );
+    for (const key of managedRoles) delete mergedConfig.modelRoles?.[key];
+    for (const key of managedAgents) {
+        if (mergedConfig.task?.agentModelOverrides) delete mergedConfig.task.agentModelOverrides[key];
+    }
+
     const machineConfig = Bun.YAML.parse(readFileSync(machineConfigPath, "utf8"));
     mergedConfig = deepMerge(mergedConfig, machineConfig);
+} else {
+    console.log("Machine profile is not set: applied shared OMP settings only (update-dotfiles profile personal|decade).");
 }
 writeAtomicWithBackup(configPath, originalConfig, Bun.YAML.stringify(mergedConfig), "OMP config");
 
@@ -143,5 +168,5 @@ if (changed) {
 } else {
     console.log("OMP config already up to date.");
 }
-' "${dotfiles_dir}/omp-models.yml" "${dotfiles_dir}/omp-config.yml" "${machine_config_path}" \
+' "${dotfiles_dir}" "${machine}" \
     "${HOME}/.omp/agent" "${dotfiles_dir}/home/bin/install-omp-nas-mcp"

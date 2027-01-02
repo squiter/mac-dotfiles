@@ -7,9 +7,39 @@ if ! command -v npx >/dev/null 2>&1; then
     exit 0
 fi
 
-# Install/update shared skills into ~/.agents/skills (universal location read by OMP)
-npx --yes skills add https://github.com/obsidianmd/obsidian-skills \
-    --global \
-    --skill '*' \
-    --agent universal \
-    --yes
+source_repo="obsidianmd/obsidian-skills"
+lock_file="${HOME}/.agents/.skill-lock.json"
+skills_dir="${HOME}/.agents/skills"
+
+# `skills add` always clones and overwrites; `skills update` uses the lockfile and
+# leaves up-to-date skills untouched. Fall back to `add` only on first install or
+# when a tracked skill folder is missing locally.
+needs_install=0
+if [[ ! -f "${lock_file}" ]] || ! jq -e --arg src "${source_repo}" \
+    '(.skills // {}) | to_entries | map(select(.value.source == $src)) | length > 0' \
+    "${lock_file}" >/dev/null 2>&1; then
+    needs_install=1
+else
+    while IFS= read -r skill_name; do
+        if [[ ! -f "${skills_dir}/${skill_name}/SKILL.md" ]]; then
+            needs_install=1
+            break
+        fi
+    done < <(jq -r --arg src "${source_repo}" \
+        '.skills // {} | to_entries[] | select(.value.source == $src) | .key' "${lock_file}")
+fi
+
+if [[ ${needs_install} -eq 1 ]]; then
+    # Install/update shared skills into ~/.agents/skills (universal location read by OMP)
+    npx --yes skills add "https://github.com/${source_repo}" \
+        --global \
+        --skill '*' \
+        --agent universal \
+        --yes
+else
+    npx --yes skills update \
+        --global \
+        --source "${source_repo}" \
+        --discover \
+        --yes
+fi

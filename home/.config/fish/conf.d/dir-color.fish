@@ -3,7 +3,7 @@
 #
 # Buckets:
 #   - ~/Documents/PKM                     -> Signature violet (#B362FF)
-#   - ~/dev/decade/<repo>                 -> Warm gold / orange / pink / magenta (Decade machine only)
+#   - ~/dev/decade/<repo>                 -> Warm gold / orange / pink / magenta (Decade profile only)
 #   - ~/dev/code/<repo>                   -> Cool cyan / teal / emerald
 #   - ~/dev/worktrees/<bucket>/<repo>/*   -> Same bucket & color as parent repo
 #   - everywhere else                     -> Indigo / lavender (keyed by first two path segments)
@@ -52,8 +52,12 @@ function __dir_color_resolve --argument-names dir
         return 0
     end
 
-    # 2. Decade work repos -> warm spectrum (Decade laptop only)
-    if test "$HOME" = /Users/brunno.santos
+    # 2. Decade work repos -> warm spectrum (Decade profile only)
+    set -l __dotfiles_profile ""
+    if test -r "$HOME/.config/mac-dotfiles/profile"
+        read __dotfiles_profile < "$HOME/.config/mac-dotfiles/profile"
+    end
+    if test "$__dotfiles_profile" = decade
         and begin
             test "$dir" = "$HOME/dev/decade"
             or string match -q -- "$HOME/dev/decade/*" "$dir"

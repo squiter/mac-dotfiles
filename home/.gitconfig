@@ -6,8 +6,8 @@
   email = brunno@brunno.me
   signingkey = FE6A1FA1A86BDBC5
 
-[includeIf "gitdir:/Users/brunno.santos/**"]
-  path = ~/dev/decade/.gitconfig
+[include]
+  path = ~/.config/mac-dotfiles/gitconfig
 
 [alias]
   co = checkout

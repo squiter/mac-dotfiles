@@ -3,9 +3,12 @@
 # exports into fish `set -gx` lines. Absolute path because conf.d runs before
 # config.fish adds ~/bin to PATH.
 #
-# Decade laptop only, identified by its home directory (same rule as
-# is_decade_machine in setup.sh and the includeIf in home/.gitconfig).
-test "$HOME" = /Users/brunno.santos; or return
+# Decade profile only (~/.config/mac-dotfiles/profile, set via update-dotfiles profile).
+set -l __dotfiles_profile ""
+if test -r "$HOME/.config/mac-dotfiles/profile"
+    read __dotfiles_profile < "$HOME/.config/mac-dotfiles/profile"
+end
+test "$__dotfiles_profile" = decade; or return
 
 set -l __cosmo_env $HOME/bin/cosmo-env
 

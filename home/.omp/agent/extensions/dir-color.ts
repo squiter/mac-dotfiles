@@ -3,6 +3,7 @@
 // and POSIX cksum CRC-32 so the dot in OMP, Fish PS1, and Herdr match.
 
 import * as os from "node:os";
+import { readFileSync } from "node:fs";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 
 const PKM_COLOR = "#B362FF";
@@ -72,6 +73,14 @@ function canonicalProjectPath(dir: string, home: string): string {
   return dir;
 }
 
+function isDecadeProfile(home: string): boolean {
+  try {
+    return readFileSync(`${home}/.config/mac-dotfiles/profile`, "utf8").trim() === "decade";
+  } catch {
+    return false;
+  }
+}
+
 export function resolveDirColor(dir: string, home = os.homedir()): string {
   const normalized = canonicalProjectPath(dir.replace(/\/+$/, "") || "/", home);
 
@@ -81,9 +90,9 @@ export function resolveDirColor(dir: string, home = os.homedir()): string {
     return PKM_COLOR;
   }
 
-  // 2. Decade work repos -> warm spectrum (Decade laptop only)
+  // 2. Decade work repos -> warm spectrum (Decade profile only)
   const decade = `${home}/dev/decade`;
-  if (home === "/Users/brunno.santos" && (normalized === decade || normalized.startsWith(`${decade}/`))) {
+  if ((normalized === decade || normalized.startsWith(`${decade}/`)) && isDecadeProfile(home)) {
     const rest = normalized.slice(decade.length).replace(/^\/+/, "");
     const seg = rest.split("/")[0] || "decade";
     return hashPick(seg, DECADE_PALETTE);

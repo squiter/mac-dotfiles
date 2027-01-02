@@ -113,6 +113,29 @@ local function canonical_project_path(dir: string, home: string): string
 	return norm
 end
 
+local is_decade_profile = false
+local last_profile_check = 0.0
+
+local function refresh_profile_cache(force: boolean?)
+	local now = os.clock()
+	if not force and now - last_profile_check < 10 then
+		return
+	end
+	last_profile_check = now
+	local home_dir = tern.getenv("HOME") or ""
+	tern.process.run(
+		{ "cat", home_dir .. "/.config/mac-dotfiles/profile" },
+		{ timeout_ms = 2000 },
+		function(r, _cx)
+			if r and r.status == 0 then
+				is_decade_profile = string.gsub(r.stdout or "", "%s+", "") == "decade"
+			else
+				is_decade_profile = false
+			end
+		end
+	)
+end
+
 local function resolve_dir_info(dir: string, home: string): (string, string, string, string)
 	local norm = canonical_project_path(dir, home)
 
@@ -122,9 +145,9 @@ local function resolve_dir_info(dir: string, home: string): (string, string, str
 		return "pkm", "PKM", PKM_COLOR, PKM_HEX
 	end
 
-	-- 2. Decade repos -> warm spectrum (Decade laptop only)
+	-- 2. Decade repos -> warm spectrum (Decade profile only)
 	local decade = home .. "/dev/decade"
-	if home == "/Users/brunno.santos" and (norm == decade or string.sub(norm, 1, #decade + 1) == decade .. "/") then
+	if is_decade_profile and (norm == decade or string.sub(norm, 1, #decade + 1) == decade .. "/") then
 		local rest = string.gsub(string.sub(norm, #decade + 1), "^/+", "")
 		local seg = string.match(rest, "^([^/]+)") or "decade"
 		return "decade", seg, hash_pick(seg, DECADE_PALETTE), hash_pick(seg, DECADE_HEX)
@@ -222,6 +245,7 @@ local function sync_all_tabs(cx: any)
 end
 
 tern.on("window_start", function(cx)
+	refresh_profile_cache(true)
 	sync_all_tabs(cx)
 end)
 
@@ -230,6 +254,7 @@ tern.on("cwd", function(ev, cx)
 end)
 
 tern.on("focus", function(ev, cx)
+	refresh_profile_cache(false)
 	local p = cx.session:pane(ev.pane)
 	if p and p.cwd and p.cwd ~= "" then
 		sync_tab_color_for_pane(ev.pane, p.cwd, cx)
@@ -304,7 +329,8 @@ local function collect_project_dirs(): { string }
 	add(HOME .. "/Documents/PKM")
 
 	local roots = { HOME .. "/dev/code" }
-	if HOME == "/Users/brunno.santos" then
+	refresh_profile_cache(false)
+	if is_decade_profile then
 		table.insert(roots, 1, HOME .. "/dev/decade")
 	end
 

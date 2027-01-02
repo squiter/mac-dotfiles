@@ -3,7 +3,7 @@
 // and dir-color.ts (OMP).
 
 import { View, div } from "gpui-kit";
-import { spaces, panes, home, shared, setShared, checking } from "herdr";
+import { spaces, panes, home, shared, setShared, checking, exec } from "herdr";
 
 const PKM_COLOR = "#B362FF";
 const DECADE_PALETTE = [
@@ -95,6 +95,22 @@ function canonicalProjectPath(dir, userHome) {
   return dir;
 }
 
+let isDecadeProfile = false;
+let lastProfileCheck = 0;
+
+function refreshProfileCache(userHome) {
+  const now = Date.now();
+  if (now - lastProfileCheck < 10000) return;
+  lastProfileCheck = now;
+  exec("/bin/cat", [`${userHome}/.config/mac-dotfiles/profile`])
+    .then((res) => {
+      isDecadeProfile = Boolean(res && res.code === 0 && String(res.stdout || "").trim() === "decade");
+    })
+    .catch(() => {
+      isDecadeProfile = false;
+    });
+}
+
 function resolveDirColor(dir, userHome) {
   const normalized = canonicalProjectPath((dir || "").replace(/\/+$/, "") || "/", userHome);
 
@@ -104,10 +120,10 @@ function resolveDirColor(dir, userHome) {
     return PKM_COLOR;
   }
 
-  // 2. Decade work repos -> warm spectrum (Decade laptop only)
+  // 2. Decade work repos -> warm spectrum (Decade profile only)
   const decade = `${userHome}/dev/decade`;
   if (
-    userHome === "/Users/brunno.santos" &&
+    isDecadeProfile &&
     (normalized === decade || normalized.startsWith(`${decade}/`))
   ) {
     const rest = normalized.slice(decade.length).replace(/^\/+/, "");
@@ -150,6 +166,7 @@ export default class SpaceAutoColor extends View {
     if (!sp.length) return;
     const ps = panes();
     const userHome = home();
+    refreshProfileCache(userHome);
     const current = { ...(shared("space.colors") ?? {}) };
     let changed = false;
 
